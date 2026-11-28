@@ -1,7 +1,7 @@
 import Image from 'next/image';
 import type { Band } from '@/lib/types/band';
 import type { BandFact } from '@/lib/bands/bandFacts';
-import { formatLocation } from '@/lib/utils/formatLocation';
+import { formatPublicLocation } from '@/lib/utils/formatLocation';
 import { resolveHeroImagePresentation, resolveMobileHeroImage } from '@/lib/bands/heroImagePresentation';
 import { BandHeroGallery } from './BandHeroGallery';
 import { absoluteUrl } from '@/lib/seo/metadata';
@@ -38,7 +38,7 @@ function MobileFactsList({ facts }: { facts: BandFact[] }) {
 // Ohne Bandbild: kurzer Kopf statt Vollbild-Hero, ohne Anfrage-Button (die
 // Leiste ist dann von Anfang an sichtbar und traegt den einzigen Button).
 export function BandHero({ band, hasVideo, facts }: Props) {
-  const locationText = band.hideLocation ? '' : formatLocation(band.location);
+  const locationText = band.hideLocation ? '' : formatPublicLocation(band);
   const metaLine = [band.bandartLabel ?? band.category, locationText].filter(Boolean).join(' · ');
   // shortDescriptionExplicit statt shortDescription (Auftrag "Kein Slogan
   // -> kein Text im Hero"): OHNE den main_text-Kuerzungs-Fallback, siehe

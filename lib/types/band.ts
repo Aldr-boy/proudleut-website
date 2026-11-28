@@ -182,6 +182,10 @@ export type Band = {
   bandartLabel?: string;
   // Ort nicht anzeigen (Suche arbeitet weiter mit location), siehe oben.
   hideLocation?: boolean;
+  // Oeffentliche Ortsangabe statt Stadt/Landkreis, siehe publicProfileOverrides.
+  displayLocation?: string;
+  // Ortsangabe im Seitentitel (nach "aus"), siehe publicProfileOverrides.
+  titleLocation?: string;
   // Besetzung fuer die Faktenleiste, siehe oben.
   besetzungLabel?: string;
   bandartNames: string[];

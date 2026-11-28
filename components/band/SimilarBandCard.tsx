@@ -1,6 +1,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import type { Band } from '@/lib/types/band';
+import { publicCity } from '@/lib/utils/formatLocation';
 import { BandartPill } from '@/components/band/BandartPill';
 import { MerkHeartButton } from '@/components/band/MerkHeartButton';
 
@@ -17,7 +18,7 @@ type Props = {
 // daneben steht. Server-Komponente; nur MerkHeartButton ist Client-Code.
 export function SimilarBandCard({ band }: Props) {
   const image = band.thumbnailImage ?? band.heroImage;
-  const city = band.hideLocation ? undefined : band.location?.city?.trim();
+  const city = band.hideLocation ? undefined : publicCity(band);
 
   return (
     <div

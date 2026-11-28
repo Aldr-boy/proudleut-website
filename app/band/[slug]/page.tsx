@@ -9,7 +9,7 @@ import { getSimilarBands } from '@/lib/bands/similarBands';
 import { getThemePagesForBand } from '@/lib/content/themePages';
 import { buildBandTitle } from '@/lib/seo/bandTitle';
 import { SOCIAL_IMAGE_HEIGHT, SOCIAL_IMAGE_WIDTH } from '@/lib/seo/socialImage';
-import { formatLocation } from '@/lib/utils/formatLocation';
+import { formatPublicLocation, publicCity } from '@/lib/utils/formatLocation';
 import { getSoloFirstName } from '@/lib/bands/solo';
 import { SimilarBandCard } from '@/components/band/SimilarBandCard';
 import { BandHero } from '@/components/band/BandHero';
@@ -59,7 +59,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   // Spruch, ohne Spruch die Genre-Zeile wie im Header; Bild = Hauptbild auf
   // 1200x630 zugeschnitten (og.jpg/route.ts), ohne Hauptbild das allgemeine Bild.
   const socialTitle = `${band.name} · proudleut`;
-  const genreLine = [band.bandartLabel ?? band.category, band.hideLocation ? '' : formatLocation(band.location)]
+  const genreLine = [band.bandartLabel ?? band.category, band.hideLocation ? '' : formatPublicLocation(band)]
     .filter(Boolean)
     .join(' · ');
   const socialDescription = band.shortDescriptionExplicit || genreLine || description;
@@ -76,7 +76,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     title: buildBandTitle(
       band.name,
       band.bandartLabel ?? band.primaryBandart,
-      band.hideLocation ? undefined : band.location?.city,
+      band.hideLocation ? undefined : band.titleLocation ?? publicCity(band),
     ),
     description,
     alternates: { canonical: canonicalUrl },

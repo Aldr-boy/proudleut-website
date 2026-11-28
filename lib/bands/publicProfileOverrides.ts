@@ -14,6 +14,15 @@ export type PublicProfileOverride = {
   // Ort nirgends anzeigen (Profilkopf, Herkunft, Link-Vorschau, JSON-LD,
   // Bandkarten). Die Ortssuche arbeitet weiter mit dem gespeicherten Ort.
   hideLocation?: boolean;
+  // Oeffentliche Ortsangabe statt Stadt/Landkreis (z. B. "Oberpfalz").
+  // Ersetzt die Anzeige in Bandkarten, Profilkopf, Herkunft, Seitentitel und
+  // Link-Vorschau; im Profilkopf folgt das Bundesland. Gespeicherter Ort,
+  // Koordinaten, Umkreissuche, JSON-LD sowie Orts-/Landkreisseiten und
+  // Sitemap bleiben unveraendert. hideLocation hat Vorrang.
+  displayLocation?: string;
+  // Ortsteil im Seitentitel nach "aus" (z. B. "der Oberpfalz"); sonst Stadt
+  // bzw. displayLocation. Wirkt nur auf den Titel, nicht auf bandTitle.ts.
+  titleLocation?: string;
   // Besetzung in der Faktenleiste (der Freitext aus der Datenbank waere dort
   // zu lang, siehe BESETZUNG_FALLBACK_MAX_LENGTH in lib/bands/bandFacts.ts).
   besetzungLabel?: string;
@@ -22,6 +31,10 @@ export type PublicProfileOverride = {
 };
 
 export const PUBLIC_PROFILE_OVERRIDES: Record<string, PublicProfileOverride> = {
+  hopfenrocker: {
+    displayLocation: 'Oberpfalz',
+    titleLocation: 'der Oberpfalz',
+  },
   'lpc-music': {
     bandartLabel: 'Liveband',
   },

@@ -1,5 +1,5 @@
 import type { Band } from '../types/band';
-import { formatLocation } from '../utils/formatLocation.ts';
+import { formatPublicLocation } from '../utils/formatLocation.ts';
 
 export type BandFact = { label: string; value: string };
 
@@ -25,10 +25,10 @@ function resolveBesetzung(band: Pick<Band, 'weddingInfo' | 'besetzungLabel'>): s
 // Faktenleiste/Steckbrief unter dem Hero (Herkunft, Besetzung, Stil). Fehlende
 // Werte entfallen einzeln, keine leeren Zellen.
 export function getBandFacts(
-  band: Pick<Band, 'location' | 'hideLocation' | 'weddingInfo' | 'besetzungLabel' | 'musikalischVerortet'>,
+  band: Pick<Band, 'location' | 'hideLocation' | 'displayLocation' | 'weddingInfo' | 'besetzungLabel' | 'musikalischVerortet'>,
 ): BandFact[] {
   const facts: BandFact[] = [
-    { label: 'Herkunft', value: band.hideLocation ? '' : formatLocation(band.location) },
+    { label: 'Herkunft', value: band.hideLocation ? '' : formatPublicLocation(band) },
     { label: 'Besetzung', value: resolveBesetzung(band) },
     { label: 'Stil', value: band.musikalischVerortet[0] ?? '' },
   ];

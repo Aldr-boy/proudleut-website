@@ -21,9 +21,9 @@ export type AuswahlBandSummary = Pick<Band, 'slug' | 'name' | 'moods' | 'anfrage
   locationLabel?: string;
 };
 
-function getCardLocationLabel(band: Pick<Band, 'location' | 'hideLocation'>): string | undefined {
+function getCardLocationLabel(band: Pick<Band, 'location' | 'hideLocation' | 'displayLocation'>): string | undefined {
   if (band.hideLocation) return undefined;
-  return formatLocation(band.location) || undefined;
+  return band.displayLocation?.trim() || formatLocation(band.location) || undefined;
 }
 
 export function toAuswahlBandSummary(band: Band): AuswahlBandSummary {
