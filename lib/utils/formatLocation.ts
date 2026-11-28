@@ -1,4 +1,4 @@
-import type { BandLocation } from '@/lib/types/band';
+import type { Band, BandLocation } from '@/lib/types/band';
 
 export function formatLocation(location: BandLocation | undefined): string {
   if (!location?.city) return '';
@@ -7,4 +7,21 @@ export function formatLocation(location: BandLocation | undefined): string {
   if (location.district?.startsWith('Kreisfreie Stadt')) return location.city;
   const region = location.district || location.administrativeRegion || location.state;
   return region ? `${location.city} · ${region}` : location.city;
+}
+
+type PublicLocationBand = Pick<Band, 'location' | 'displayLocation'>;
+
+// Kurzer oeffentlicher Ort (Seitentitel, Bandkarten): bei gesetztem
+// displayLocation dieser Wert, sonst die Stadt.
+export function publicCity(band: PublicLocationBand): string | undefined {
+  return band.displayLocation?.trim() || band.location?.city?.trim() || undefined;
+}
+
+// Herkunftszeile (Profilkopf, Faktenleiste, Link-Vorschau): bei gesetztem
+// displayLocation "Anzeige · Bundesland", sonst unveraendert formatLocation.
+export function formatPublicLocation(band: PublicLocationBand): string {
+  const label = band.displayLocation?.trim();
+  if (!label) return formatLocation(band.location);
+  const state = band.location?.state?.trim();
+  return state ? `${label} · ${state}` : label;
 }

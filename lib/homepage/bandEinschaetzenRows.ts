@@ -154,7 +154,7 @@ export function buildEinschaetzenRows(band: Band): EinschaetzenRow[] {
     rows.push({ kind: 'text', label: 'Spielt bei', value: band.eventTypes.slice(0, 3).join(', ') });
   }
 
-  const herkunft = [band.location.city, band.location.administrativeRegion]
+  const herkunft = [band.displayLocation ?? band.location.city, band.location.administrativeRegion]
     .filter((v): v is string => Boolean(v))
     .join(' — ');
   if (herkunft) {

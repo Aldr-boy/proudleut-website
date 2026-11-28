@@ -386,6 +386,8 @@ export function normalizeBandFromSupabase(row: unknown): Band {
     primaryBandart,
     bandartLabel: override?.bandartLabel,
     hideLocation: override?.hideLocation,
+    displayLocation: override?.displayLocation,
+    titleLocation: override?.titleLocation,
     besetzungLabel: override?.besetzungLabel,
     bandartNames,
     bandartSlugs,
