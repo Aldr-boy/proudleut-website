@@ -32,7 +32,7 @@ auswahl_intern:
     - slug: whoobers
     - slug: sommerwind-band
     - slug: extra-die-band
-    - slug: zechpreller-trio
+    - slug: may-vibes
 ---
 
 # Hochzeitsbands in der Oberpfalz
