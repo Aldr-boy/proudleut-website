@@ -71,7 +71,7 @@ export const hochzeitOberpfalzGroups: HochzeitOberpfalzGroup[] = [
       { slug: 'whoobers' },
       { slug: 'sommerwind-band' },
       { slug: 'extra-die-band' },
-      { slug: 'zechpreller-trio' },
+      { slug: 'may-vibes' },
     ],
   },
 ];
