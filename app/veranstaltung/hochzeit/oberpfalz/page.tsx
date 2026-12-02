@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { getAllBandsFromSupabase } from '@/lib/supabase/queries';
 import { normalizeBandFromSupabase } from '@/lib/supabase/normalizeBand';
 import BandCard from '@/components/BandCard';
+import ThemeRecommendations from '@/components/ThemeRecommendations';
+import { getThemeSuggestions } from '@/lib/content/themePages';
 import { Button } from '@/components/ui/Button';
 import { DEFAULT_SOCIAL_IMAGE } from '@/lib/seo/metadata';
 import {
@@ -87,6 +89,7 @@ export default async function HochzeitOberpfalzPage() {
     rows.map((row) => [row.slug as string, normalizeBandFromSupabase(row)] as const)
   );
   const hero = hochzeitOberpfalzHero;
+  const suggestions = getThemeSuggestions('hochzeit-oberpfalz', activeSlugsOf(rows));
   // Bildlink: bandBySlug enthält alle aktiven Bands (nicht nur die Seitenauswahl).
   const featuredBand = hero.featuredBandSlug ? bandBySlug.get(hero.featuredBandSlug) : undefined;
 
@@ -330,6 +333,9 @@ export default async function HochzeitOberpfalzPage() {
           </Button>
         </div>
       </section>
+
+      {/* Empfehlungen auf andere Themenseiten, nur sichtbare Ziele (lib/content/themePages.ts) */}
+      <ThemeRecommendations items={suggestions} />
     </>
   );
 }

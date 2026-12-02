@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { getAllBandsFromSupabase } from '@/lib/supabase/queries';
 import { normalizeBandFromSupabase } from '@/lib/supabase/normalizeBand';
 import BandCard from '@/components/BandCard';
+import ThemeRecommendations from '@/components/ThemeRecommendations';
+import { getThemeSuggestions } from '@/lib/content/themePages';
 import { Button } from '@/components/ui/Button';
 import { TrackedExternalLink } from '@/components/analytics/TrackedExternalLink';
 import { toEventSlug } from '@/lib/analytics/outboundEventName';
@@ -115,6 +117,7 @@ export default async function VolksmusikPage() {
     rows.map((row) => [row.slug as string, normalizeBandFromSupabase(row)] as const)
   );
   const hero = volksmusikHero;
+  const suggestions = getThemeSuggestions('volksmusik', activeSlugsOf(rows));
   // Bildlink: bandBySlug enthält alle aktiven Bands (nicht nur die Seitenauswahl).
   const featuredBand = hero.featuredBandSlug ? bandBySlug.get(hero.featuredBandSlug) : undefined;
 
@@ -341,6 +344,9 @@ export default async function VolksmusikPage() {
           </div>
         </div>
       </section>
+
+      {/* Empfehlungen auf andere Themenseiten, nur sichtbare Ziele (lib/content/themePages.ts) */}
+      <ThemeRecommendations items={suggestions} />
     </>
   );
 }

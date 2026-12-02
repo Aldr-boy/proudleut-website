@@ -13,6 +13,8 @@ import { resolveMoodSlugParam, bandMatchesMood } from '@/lib/moods/bandMoodFilte
 import { buildFinderFilterUrl, buildOccasionNavUrl } from '@/lib/bands/finderRouting';
 import { getCategoryBySlug } from '@/lib/categories';
 import { resolveBandFinderThemeNav } from '@/lib/bands/bandFinderThemes';
+import { resolveBandartThemeLink, type BandartThemeLink } from '@/lib/bands/bandartThemeLink';
+import BandartThemePill from '@/components/bands/BandartThemePill';
 import type { BandFinderThemeKey } from '@/lib/bands/bandFinderThemes';
 import type { BandFinderThemeImage } from '@/lib/bands/bandFinderThemeImages';
 import { useAnfrageStore } from '@/stores/anfrageStore';
@@ -38,6 +40,12 @@ type Props = {
   // (lib/bands/bandFinderThemeImages.ts) und hier nur noch gerendert --
   // BandExplorer selbst startet keine eigene Bildabfrage.
   themeImages: Record<BandFinderThemeKey, BandFinderThemeImage>;
+  // Links von einer Bandart auf ihre Themenseite (z. B. "Volksmusik" ->
+  // /volksmusik), serverseitig nur mit sichtbaren Zielen befuellt
+  // (lib/content/themePages.ts::getBandartThemeLinks). Der Link erscheint
+  // ueber der Ergebniszeile, solange der gewaehlte Bandtyp dazu passt; Filter
+  // und URL-Verhalten aendert er nicht.
+  bandartLinks?: BandartThemeLink[];
 };
 
 // Modul-Cache: einmal laden, nie erneut fetchen
@@ -103,7 +111,7 @@ function parseRadiusParam(p: URLSearchParams): RadiusKm {
   return (RADIUS_OPTIONS as readonly number[]).includes(km) ? (km as RadiusKm) : 0;
 }
 
-export default function BandExplorer({ bands, regions, lockedOccasion, themeImages }: Props) {
+export default function BandExplorer({ bands, regions, lockedOccasion, themeImages, bandartLinks }: Props) {
   const searchParams = useSearchParams();
   const router = useRouter();
   const baseRoute = lockedOccasion ? `/veranstaltung/${lockedOccasion}` : '/bands';
@@ -584,6 +592,8 @@ export default function BandExplorer({ bands, regions, lockedOccasion, themeImag
   useEffect(() => {
     buildFilterUrlRef.current = buildFilterUrl;
   });
+
+  const bandartThemeLink = resolveBandartThemeLink(selectedBandtyp, bandartLinks);
 
   // Sechs Themen-Kacheln des neuen Suchkopfs -- Href/Aktiv-Status kommen
   // aus der ausgelagerten, direkt getesteten resolveBandFinderThemeNav()
@@ -1134,6 +1144,12 @@ export default function BandExplorer({ bands, regions, lockedOccasion, themeImag
           })}
         </div>
       )}
+
+      {/* Link auf die Themenseite der gewaehlten Bandart (z. B. "Volksmusik in
+          Bayern entdecken →"), ueber der Ergebniszeile. selectedBandtyp ist
+          derselbe Zustand, ob per Auswahl im Finder oder per ?bandtyp=-URL
+          gesetzt. Der Link wird bewusst angeklickt, Filter bleiben unberuehrt. */}
+      {bandartThemeLink && <BandartThemePill link={bandartThemeLink} className="mb-6" />}
 
       {/*
         Zähler + Reset: immer als Spacer gerendert (konsistenter Abstand zum Grid).
