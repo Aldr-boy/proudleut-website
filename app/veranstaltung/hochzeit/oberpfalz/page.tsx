@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Image from 'next/image';
+import Link from 'next/link';
 import { getAllBandsFromSupabase } from '@/lib/supabase/queries';
 import { normalizeBandFromSupabase } from '@/lib/supabase/normalizeBand';
 import BandCard from '@/components/BandCard';
@@ -86,6 +87,8 @@ export default async function HochzeitOberpfalzPage() {
     rows.map((row) => [row.slug as string, normalizeBandFromSupabase(row)] as const)
   );
   const hero = hochzeitOberpfalzHero;
+  // Bildlink: bandBySlug enthält alle aktiven Bands (nicht nur die Seitenauswahl).
+  const featuredBand = hero.featuredBandSlug ? bandBySlug.get(hero.featuredBandSlug) : undefined;
 
   return (
     <>
@@ -153,12 +156,25 @@ export default async function HochzeitOberpfalzPage() {
                   ))}
                 </ol>
               </div>
-              <p
-                className="mt-3 font-mono text-[11px] font-normal leading-snug text-pl-on-stage/70"
-                style={{ textShadow: '0 1px 8px rgba(18,16,26,0.6)' }}
-              >
-                {hero.caption}
-              </p>
+              {featuredBand ? (
+                // Ganze Unterschrift ist der Link. Oben/unten Padding mit gleich
+                // großem Negativrand vergrößert die Tippfläche (>= 44 px), ohne
+                // Text oder Layout zu verschieben (oben ersetzt es das bisherige mt-3).
+                <Link
+                  href={`/band/${featuredBand.slug}`}
+                  className="block pt-3 pb-5 -mb-5 font-mono text-[11px] font-normal leading-snug text-pl-on-stage/70 hover:text-pl-on-stage hover:underline underline-offset-2 active:text-pl-on-stage active:underline motion-safe:transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pl-accent-light"
+                  style={{ textShadow: '0 1px 8px rgba(18,16,26,0.6)' }}
+                >
+                  {hero.caption}
+                </Link>
+              ) : (
+                <p
+                  className="mt-3 font-mono text-[11px] font-normal leading-snug text-pl-on-stage/70"
+                  style={{ textShadow: '0 1px 8px rgba(18,16,26,0.6)' }}
+                >
+                  {hero.caption}
+                </p>
+              )}
             </div>
           </div>
         </div>

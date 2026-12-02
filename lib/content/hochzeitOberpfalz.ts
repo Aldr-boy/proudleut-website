@@ -24,8 +24,11 @@ export const hochzeitOberpfalzMeta = {
 export const hochzeitOberpfalzHero = {
   imageSrc: '/images/veranstaltung/hochzeitsband-donnaweda-hagenhill.webp',
   imageAlt:
-    'Fünf Musiker der Band Donnaweda in Lederhosen springen mit Gitarre, Harmonika, Trommeln und Tuba vor einem Landgasthof in der Sonne',
-  caption: 'Bayrische Partyband Donnaweda bei einer Hochzeit im Landgasthof Wild in Hagenhill, August 2016.',
+    'Fünf Musiker in Lederhosen springen mit Gitarre, Harmonika, Trommeln und Tuba vor einem Landgasthof in der Sonne.',
+  // Band, die im Headerfoto zu sehen ist (explizit bestätigt). Die Bildunterschrift
+  // verlinkt auf ihr Profil, aber nur, wenn die Band aktiv und öffentlich ist.
+  featuredBandSlug: 'donnaweda' as string | undefined,
+  caption: 'Im Bild: Die bayerische Partyband Donnaweda bei einer Hochzeit im Landgasthof Wild in Hagenhill, August 2016.',
   headline: 'Hochzeitsbands in der Oberpfalz',
   intro:
     'Du heiratest in der Oberpfalz und suchst Livemusik, die zu eurer Feier passt? Hier findest du Bands aus der Region, die auf Hochzeiten spielen.',
