@@ -10,6 +10,8 @@ import { toEventSlug } from '@/lib/analytics/outboundEventName';
 import { DEFAULT_SOCIAL_IMAGE } from '@/lib/seo/metadata';
 import { safeJsonLdString } from '@/lib/seo/jsonLd';
 import {
+  VOLKSMUSIK_ALL_BANDS_LABEL,
+  VOLKSMUSIK_ALL_BANDS_URL,
   VOLKSMUSIK_MIN_BANDS,
   buildVolksmusikJsonLd,
   countVolksmusikBands,
@@ -22,6 +24,8 @@ import {
   volksmusikHero,
   volksmusikMeta,
   volksmusikSections,
+  volksmusikSteps,
+  volksmusikThanks,
   type RichText,
 } from '@/lib/content/volksmusik';
 
@@ -29,6 +33,8 @@ export const revalidate = 300;
 
 const BTN_PRIMARY =
   'inline-flex items-center justify-center px-7 py-3.5 rounded-full bg-pl-accent text-pl-on-accent text-base font-semibold hover:bg-pl-accent-hover motion-safe:transition-colors';
+const BTN_SECONDARY_ON_STAGE =
+  'inline-flex items-center justify-center px-6 py-3.5 rounded-full border border-pl-on-stage-muted text-pl-on-stage text-base font-semibold hover:border-pl-accent-light hover:bg-pl-stage-elevated motion-safe:transition-colors';
 const TEXT_LINK =
   'text-pl-accent-deep underline underline-offset-2 hover:text-pl-accent motion-safe:transition-colors';
 
@@ -109,6 +115,8 @@ export default async function VolksmusikPage() {
     rows.map((row) => [row.slug as string, normalizeBandFromSupabase(row)] as const)
   );
   const hero = volksmusikHero;
+  // Bildlink: bandBySlug enthält alle aktiven Bands (nicht nur die Seitenauswahl).
+  const featuredBand = hero.featuredBandSlug ? bandBySlug.get(hero.featuredBandSlug) : undefined;
 
   const jsonLdBands = uniqueVolksmusikSlugs(groups).flatMap((slug) => {
     const band = bandBySlug.get(slug);
@@ -120,36 +128,95 @@ export default async function VolksmusikPage() {
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLdString(jsonLd) }} />
 
-      {/* Kopf: das Gruppenfoto steht über dem Text, Querformat. Am Handy
-          vollständig (3:2, nicht beschnitten), damit alle Musiker zu sehen
-          sind; ab md breiter Streifen über die ganze Breite. Der Text liegt
-          darunter auf der Bühnenfarbe. */}
-      <section className="bg-pl-stage" aria-labelledby="volksmusik-h1">
-        <div className="relative mx-auto w-full max-w-[1920px] aspect-[3/2] md:aspect-[16/9] lg:aspect-[21/9] max-h-[75svh]">
+      {/* Kopf wie auf den Themenseiten (Festzelt Bayern, Hochzeit Oberpfalz):
+          Vollbild-Foto, dunkle Abdeckung (links stark, rechts schwach), rechts
+          die Box "So läuft's". Am Handy deckt das Foto die oberen 60 % der
+          Bildschirmhöhe und läuft nach unten in die Bühnenfarbe aus. Das
+          Gruppenfoto zeigt sechs Musiker über die ganze Breite: am Handy wird
+          mittig ausgeschnitten (object-position 50 %), am Desktop liegt der
+          Fokus tief (70 %), damit die Musiker und nicht der Balkon im Bild
+          bleiben. Bildnachweis unter der Box. */}
+      <section className="relative overflow-hidden bg-pl-stage min-h-screen min-h-svh flex flex-col justify-end" aria-labelledby="volksmusik-h1">
+        <div className="absolute inset-x-0 top-0 h-[60svh] md:inset-0 md:h-auto">
           <Image
             src={hero.imageSrc}
             alt={hero.imageAlt}
             fill
             priority
             quality={75}
-            sizes="(min-width: 1920px) 1920px, 100vw"
-            className="object-cover object-[center_88%]"
+            sizes="100vw"
+            className="object-cover object-[50%_40%] md:object-[center_70%]"
           />
-          <div className="absolute inset-x-0 bottom-0 h-1/4 bg-gradient-to-b from-transparent to-pl-stage" />
+          <div className="absolute inset-0 bg-gradient-to-b from-pl-stage/10 via-pl-stage/10 via-45% to-pl-stage md:hidden" />
         </div>
-        <div className="pl-container-shell px-4 sm:px-6 pt-8 pb-12 md:pt-10 md:pb-20">
-          <div className="max-w-[760px]">
-            <h1
-              id="volksmusik-h1"
-              className="text-4xl md:text-5xl font-extrabold tracking-tight text-pl-on-stage leading-tight"
-            >
-              {hero.headline}
-            </h1>
-            <p className="pl-photo-copy mt-5 text-base md:text-lg leading-relaxed">{hero.intro}</p>
-            <div className="mt-8">
-              <Button href="#bands" className={BTN_PRIMARY}>
-                {hero.primaryButton}
-              </Button>
+        <div
+          className="absolute inset-0 pointer-events-none hidden md:block"
+          style={{
+            background:
+              'linear-gradient(to right, rgba(18,16,26,0.92) 0%, rgba(18,16,26,0.7) 45%, rgba(18,16,26,0.3) 100%)',
+          }}
+        />
+        <div className="relative z-10 w-full pl-container-shell px-4 sm:px-6 pt-[50svh] md:pt-36 pb-12 md:pb-20">
+          <div className="grid grid-cols-1 lg:grid-cols-[1.35fr_1fr] gap-10 lg:gap-16 items-end">
+            <div className="max-w-[640px]">
+              <h1
+                id="volksmusik-h1"
+                className="text-4xl md:text-5xl font-extrabold tracking-tight text-pl-on-stage leading-tight"
+                style={{ textShadow: '0 2px 24px rgba(18,16,26,0.6)' }}
+              >
+                {hero.headline}
+              </h1>
+              <p className="mt-4 text-pl-accent-light text-sm font-medium tracking-wider uppercase">
+                {hero.audience}
+              </p>
+              <p className="pl-photo-copy mt-5 text-base md:text-lg leading-relaxed">{hero.intro}</p>
+              <div className="mt-8 flex flex-wrap items-center gap-3">
+                <Button href="#bands" className={BTN_PRIMARY}>
+                  {hero.primaryButton}
+                </Button>
+                <Button href={VOLKSMUSIK_ALL_BANDS_URL} className={BTN_SECONDARY_ON_STAGE}>
+                  {VOLKSMUSIK_ALL_BANDS_LABEL}
+                </Button>
+              </div>
+            </div>
+            <div>
+              <div className="rounded-xl border border-pl-stage-divider bg-pl-stage-elevated/90 p-6 md:p-7">
+                <p className="text-xs font-semibold tracking-widest text-pl-on-stage-muted mb-5">
+                  {volksmusikSteps.title}
+                </p>
+                <ol className="space-y-4">
+                  {volksmusikSteps.items.map((step, i) => (
+                    <li key={step} className="flex items-start gap-4">
+                      <span
+                        aria-hidden="true"
+                        className="shrink-0 w-7 h-7 rounded-full border border-pl-accent-light text-pl-accent-light text-sm font-semibold flex items-center justify-center"
+                      >
+                        {i + 1}
+                      </span>
+                      <span className="text-pl-on-stage leading-relaxed">{step}</span>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+              {featuredBand ? (
+                // Ganze Unterschrift ist der Link (wie auf der Hochzeitsseite). Oben/unten
+                // Padding mit gleich großem Negativrand vergrößert die Tippfläche (>= 44 px),
+                // ohne Text oder Layout zu verschieben.
+                <Link
+                  href={`/band/${featuredBand.slug}`}
+                  className="block pt-3 pb-5 -mb-5 font-mono text-[11px] font-normal leading-snug text-pl-on-stage/70 hover:text-pl-on-stage hover:underline underline-offset-2 active:text-pl-on-stage active:underline motion-safe:transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pl-accent-light"
+                  style={{ textShadow: '0 1px 8px rgba(18,16,26,0.6)' }}
+                >
+                  {hero.caption}
+                </Link>
+              ) : (
+                <p
+                  className="mt-3 font-mono text-[11px] font-normal leading-snug text-pl-on-stage/70"
+                  style={{ textShadow: '0 1px 8px rgba(18,16,26,0.6)' }}
+                >
+                  {hero.caption}
+                </p>
+              )}
             </div>
           </div>
         </div>
@@ -259,6 +326,18 @@ export default async function VolksmusikPage() {
                 </details>
               ))}
             </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Danke */}
+      <section className="bg-pl-canvas py-16 md:py-24 px-4 sm:px-6">
+        <div className="pl-container-shell">
+          <div className="max-w-[820px]">
+            <h2 className="text-2xl md:text-3xl font-bold text-pl-text mb-4">{volksmusikThanks.heading}</h2>
+            <p className="text-pl-text-muted leading-relaxed">
+              <Rich parts={volksmusikThanks.text} />
+            </p>
           </div>
         </div>
       </section>

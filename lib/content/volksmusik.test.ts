@@ -4,9 +4,14 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import path from 'node:path'
 import {
+  VOLKSMUSIK_ALL_BANDS_LABEL,
+  VOLKSMUSIK_ALL_BANDS_URL,
   VOLKSMUSIK_MIN_BANDS,
   VOLKSMUSIK_PATH,
   buildVolksmusikJsonLd,
+  volksmusikHero,
+  volksmusikSteps,
+  volksmusikThanks,
   countVolksmusikBands,
   resolveVolksmusikGroups,
   uniqueVolksmusikSlugs,
@@ -119,7 +124,7 @@ test('Umsetzungsnotizen und Scouting-Kandidaten stehen nicht im Seiteninhalt', (
   const src =
     readFileSync(path.join(root, 'lib', 'content', 'volksmusik.ts'), 'utf8') +
     readFileSync(path.join(root, 'app', 'volksmusik', 'page.tsx'), 'utf8')
-  for (const forbidden of ['Notizen für die Umsetzung', 'Ochsentreiber', 'Dellnhauser', 'Boazn Briada', 'Profil-Pflege']) {
+  for (const forbidden of ['Notizen für die Umsetzung', 'Heimatpreis', 'Dellnhauser', 'Boazn Briada', 'Profil-Pflege']) {
     assert.ok(!src.includes(forbidden), forbidden)
   }
 })
@@ -136,6 +141,53 @@ test('JSON-LD: CollectionPage mit ItemList, jede Band einmal', () => {
     ld.mainEntity.itemListElement.map((e) => [e.position, e.url]),
     [[1, 'https://www.proudleut.com/band/duanix-musi'], [2, 'https://www.proudleut.com/band/urner-musi']],
   )
+})
+
+test('Kopfbereich wie auf den Themenseiten: Texte, Buttons, Box, Bildunterschrift mit Link', () => {
+  const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
+  const page = readFileSync(path.join(root, 'app', 'volksmusik', 'page.tsx'), 'utf8')
+  assert.equal(volksmusikHero.headline, 'Volksmusik buchen in Bayern')
+  assert.equal(volksmusikHero.audience, 'Für Trachtenvereine, Heimatvereine, Tanzkreise und Wirte')
+  assert.ok(volksmusikHero.intro.startsWith('Volksmusik ist bei uns kein Programmpunkt'))
+  assert.equal(volksmusikHero.primaryButton, 'Gruppen ansehen')
+  assert.equal(VOLKSMUSIK_ALL_BANDS_LABEL, 'Alle Volksmusikgruppen ansehen →')
+  // Finder-Parameter bandtyp (Hauptbandart der Band), nicht anlass
+  assert.equal(VOLKSMUSIK_ALL_BANDS_URL, '/bands?bandtyp=Volksmusik')
+  assert.equal(volksmusikSteps.title, 'SO LÄUFT’S AUF PROUDLEUT')
+  assert.equal(volksmusikSteps.items.length, 3)
+  // Bildunterschrift: die GANZE Zeile ist der Link auf die Bandseite, nur bei aktiver Band
+  assert.equal(volksmusikHero.caption, 'Im Bild: Die Duanix Musi aus Wasserburg a. Inn.')
+  assert.equal(volksmusikHero.featuredBandSlug, 'duanix-musi')
+  assert.match(
+    page,
+    /featuredBand \? \(\s*[\s\S]*?<Link\s+href=\{`\/band\/\$\{featuredBand\.slug\}`\}[\s\S]*?>\s*\{hero\.caption\}\s*<\/Link>\s*\) : \(\s*<p[\s\S]*?>\s*\{hero\.caption\}\s*<\/p>/,
+  )
+  // Vollbild-Foto mit Abdunklung, Handy: oberste 60 % der Höhe, kein eigenes Querformat-Layout mehr
+  assert.match(page, /min-h-svh flex flex-col justify-end/)
+  assert.match(page, /h-\[60svh\] md:inset-0 md:h-auto/)
+  assert.match(page, /rgba\(18,16,26,0\.92\)/)
+  assert.doesNotMatch(page, /aspect-\[3\/2\]/)
+  assert.match(page, /href=\{VOLKSMUSIK_ALL_BANDS_URL\}/)
+  assert.match(page, /href="#bands"/)
+})
+
+test('Abschnitt "Danke!" am Ende, nach den FAQ, Link auf die Facebook-Seite der Blaskapelle extern', () => {
+  const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
+  const page = readFileSync(path.join(root, 'app', 'volksmusik', 'page.tsx'), 'utf8')
+  assert.equal(volksmusikThanks.heading, 'Danke!')
+  const text = volksmusikThanks.text.map((p) => (typeof p === 'string' ? p : p.text)).join('')
+  assert.equal(
+    text,
+    'Beim Text zu dieser Seite hat uns Peter Wutzer von der Blaskapelle Ochsentreiber mit seinem Wissen aus der Volksmusik-Szene geholfen. Vergelt’s Gott!',
+  )
+  const link = volksmusikThanks.text.find((p) => typeof p !== 'string') as { text: string; href: string; external?: boolean }
+  assert.equal(link.text, 'Blaskapelle Ochsentreiber')
+  assert.equal(link.href, 'https://www.facebook.com/profile.php?id=100041686816254')
+  assert.equal(link.external, true)
+  // externe Links laufen über TrackedExternalLink (neuer Tab, noopener)
+  assert.match(page, /part\.external[\s\S]{0,120}<TrackedExternalLink/)
+  // steht nach den FAQ
+  assert.ok(page.indexOf('volksmusikThanks.heading') > page.indexOf('volksmusikFaq.heading'))
 })
 
 test('Seite und Sitemap binden /volksmusik ein (Server-Seite, Sitemap-Mindestzahl, Tracked-Link)', () => {

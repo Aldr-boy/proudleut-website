@@ -29,13 +29,30 @@ export const HOCHZEIT_LINK = '/veranstaltung/hochzeit';
 export const PARTYBANDS_LINK = '/bands?bandtyp=Bayrische%20Partyband';
 export const BOARISCH_TANZEN_URL = 'https://boarisch-tanzen.de';
 
+// Finder, gefiltert auf die Bandart Volksmusik (Parameter bandtyp, Abgleich mit
+// der Hauptbandart der Band, Groß-/Kleinschreibung egal).
+export const VOLKSMUSIK_ALL_BANDS_URL = '/bands?bandtyp=Volksmusik';
+export const VOLKSMUSIK_ALL_BANDS_LABEL = 'Alle Volksmusikgruppen ansehen →';
+
+export const volksmusikSteps = {
+  title: 'SO LÄUFT’S AUF PROUDLEUT',
+  items: [
+    'Bands mit dem Herz in der Merkliste sammeln, bis zu acht.',
+    'Buchungsanfrage abschicken, an mehrere Bands gleichzeitig.',
+    'Direkt mit der Band weitersprechen.',
+  ],
+};
+
 export const volksmusikHero = {
   // Lokale Kopie des Titelbilds von Duanix Musi (/band/duanix-musi), 1864 x 1243 px.
   imageSrc: '/images/veranstaltung/volksmusik-duanix-musi.webp',
-  imageWidth: 1864,
-  imageHeight: 1243,
   imageAlt: 'Die Musiker der Tanzlmusi Duanix spielen vor einem alten Bauernhaus zünftig auf.',
+  // Band im Headerfoto. Der Bandname in der Bildunterschrift verlinkt auf ihr
+  // Profil, aber nur, wenn die Band aktiv und öffentlich ist.
+  featuredBandSlug: 'duanix-musi' as string | undefined,
+  caption: 'Im Bild: Die Duanix Musi aus Wasserburg a. Inn.',
   headline: 'Volksmusik buchen in Bayern',
+  audience: 'Für Trachtenvereine, Heimatvereine, Tanzkreise und Wirte',
   intro:
     'Volksmusik ist bei uns kein Programmpunkt, sondern gehört dazu: zum Tanz, zum Wirtshaus am Sonntag, zum Biergarten, zur Kirwa oder zum Hoagascht im Trachtenheim. Hier findet ihr Volksmusikgruppen aus Bayern. Sie spielen meistens unverstärkt und wissen, welches Stück wann passt.',
   primaryButton: 'Gruppen ansehen',
@@ -237,6 +254,19 @@ export const volksmusikFaq: {
         'Viele schon. Die Anfahrt wird dann meistens extra berechnet. Am besten fragt ihr direkt bei der Gruppe nach.',
       ],
     },
+  ],
+};
+
+// Facebook-Seite der Blaskapelle (ochsentreiber.eu hat kein funktionierendes HTTPS
+// und leitet ohnehin dorthin weiter).
+export const OCHSENTREIBER_URL = 'https://www.facebook.com/profile.php?id=100041686816254';
+
+export const volksmusikThanks: { heading: string; text: RichText } = {
+  heading: 'Danke!',
+  text: [
+    'Beim Text zu dieser Seite hat uns Peter Wutzer von der ',
+    { text: 'Blaskapelle Ochsentreiber', href: OCHSENTREIBER_URL, external: true },
+    ' mit seinem Wissen aus der Volksmusik-Szene geholfen. Vergelt’s Gott!',
   ],
 };
 
