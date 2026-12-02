@@ -117,21 +117,6 @@ export default async function HochzeitOberpfalzPage() {
               'linear-gradient(to right, rgba(18,16,26,0.92) 0%, rgba(18,16,26,0.7) 45%, rgba(18,16,26,0.3) 100%)',
           }}
         />
-        {featuredBand && (
-          // Mobil im Fotobereich über dem Titel (Titel beginnt bei 50svh), am
-          // Desktop unten links im Foto, im Fußabstand unter dem Inhalt.
-          <div className="absolute inset-x-0 z-10 top-[calc(50svh-3.75rem)] md:top-auto md:bottom-4 pointer-events-none">
-            <div className="pl-container-shell px-4 sm:px-6">
-              <Link
-                href={`/band/${featuredBand.slug}`}
-                className="pointer-events-auto inline-flex min-h-11 items-center text-sm font-medium text-pl-on-stage underline underline-offset-4 decoration-pl-on-stage/60 hover:decoration-pl-on-stage focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pl-accent-light"
-                style={{ textShadow: '0 1px 6px rgba(18,16,26,0.85), 0 0 14px rgba(18,16,26,0.6)' }}
-              >
-                Im Bild: {featuredBand.name}
-              </Link>
-            </div>
-          </div>
-        )}
         <div className="relative z-10 w-full pl-container-shell px-4 sm:px-6 pt-[50svh] md:pt-36 pb-12 md:pb-20">
           <div className="grid grid-cols-1 lg:grid-cols-[1.35fr_1fr] gap-10 lg:gap-16 items-end">
             <div className="max-w-[640px]">
@@ -171,12 +156,25 @@ export default async function HochzeitOberpfalzPage() {
                   ))}
                 </ol>
               </div>
-              <p
-                className="mt-3 font-mono text-[11px] font-normal leading-snug text-pl-on-stage/70"
-                style={{ textShadow: '0 1px 8px rgba(18,16,26,0.6)' }}
-              >
-                {hero.caption}
-              </p>
+              {featuredBand ? (
+                // Ganze Unterschrift ist der Link. Oben/unten Padding mit gleich
+                // großem Negativrand vergrößert die Tippfläche (>= 44 px), ohne
+                // Text oder Layout zu verschieben (oben ersetzt es das bisherige mt-3).
+                <Link
+                  href={`/band/${featuredBand.slug}`}
+                  className="block pt-3 pb-5 -mb-5 font-mono text-[11px] font-normal leading-snug text-pl-on-stage/70 hover:text-pl-on-stage hover:underline underline-offset-2 active:text-pl-on-stage active:underline motion-safe:transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pl-accent-light"
+                  style={{ textShadow: '0 1px 8px rgba(18,16,26,0.6)' }}
+                >
+                  {hero.caption}
+                </Link>
+              ) : (
+                <p
+                  className="mt-3 font-mono text-[11px] font-normal leading-snug text-pl-on-stage/70"
+                  style={{ textShadow: '0 1px 8px rgba(18,16,26,0.6)' }}
+                >
+                  {hero.caption}
+                </p>
+              )}
             </div>
           </div>
         </div>
