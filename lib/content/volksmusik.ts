@@ -71,7 +71,6 @@ export const volksmusikGroups: VolksmusikGroup[] = [
     bands: [
       { slug: 'duanix-musi' },
       { slug: 'tegernseer-tanzlmusi' },
-      { slug: 'broeslschmarrn-duo' },
       { slug: 'urner-musi' },
       { slug: 'gaudinockerl' },
     ],

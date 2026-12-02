@@ -27,7 +27,7 @@ const slugsOf = (id: string) => volksmusikGroups.find((g) => g.id === id)!.bands
 
 test('Auswahl und Reihenfolge je Abschnitt wie vorgegeben, ohne Bayrisch Blau', () => {
   assert.deepEqual(slugsOf('hoagascht'), [
-    'duanix-musi', 'tegernseer-tanzlmusi', 'broeslschmarrn-duo', 'urner-musi', 'gaudinockerl',
+    'duanix-musi', 'tegernseer-tanzlmusi', 'urner-musi', 'gaudinockerl',
   ])
   assert.deepEqual(slugsOf('volkstanz'), [
     'tegernseer-tanzlmusi', 'ruescherl-muse', 'urner-musi', 'kapelle-quetschnblech',
@@ -40,9 +40,9 @@ test('Auswahl und Reihenfolge je Abschnitt wie vorgegeben, ohne Bayrisch Blau', 
   assert.equal(volksmusikGroups.some((g) => g.id === 'kirwa-festzelt'), false)
 })
 
-test('8 Gruppen auf 13 Karten: eine Gruppe in zwei Abschnitten zaehlt nur einmal', () => {
+test('8 Gruppen auf 12 Karten: eine Gruppe in zwei Abschnitten zaehlt nur einmal', () => {
   const resolved = resolveVolksmusikGroups(allSlugs)
-  assert.equal(resolved.reduce((n, g) => n + g.bands.length, 0), 13)
+  assert.equal(resolved.reduce((n, g) => n + g.bands.length, 0), 12)
   assert.equal(allSlugs.size, 8)
   assert.equal(countVolksmusikBands(resolved), 8)
   assert.equal(uniqueVolksmusikSlugs(resolved).length, 8)
