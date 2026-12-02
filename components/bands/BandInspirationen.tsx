@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { resolveBandartThemeLink, type BandartThemeLink } from '@/lib/bands/bandartThemeLink';
+import BandartThemePill from '@/components/bands/BandartThemePill';
 
 export type InspirationBand = { slug: string; name: string; place?: string };
 
@@ -87,18 +88,9 @@ export default function BandInspirationen({
         >
           {(() => {
             const themeLink = resolveBandartThemeLink(g.label, bandartLinks);
-            return themeLink ? (
-              <p className="mb-6">
-                <Link
-                  href={themeLink.href}
-                  className="text-sm font-semibold text-pl-accent-deep underline-offset-2 hover:underline hover:text-pl-accent
-                             motion-safe:transition-colors focus-visible:outline-2 focus-visible:outline-offset-2
-                             focus-visible:outline-[var(--pl-accent)]"
-                >
-                  {themeLink.label}
-                </Link>
-              </p>
-            ) : null;
+            // Ohne Ueberschrift: der Reitername "Volksmusik" benennt das Thema schon,
+            // eine zusaetzliche Zeile "Mehr zum Thema" ueber der Namensliste waere Ballast.
+            return themeLink ? <BandartThemePill link={themeLink} showHeading={false} className="mb-6" /> : null;
           })()}
           {g.sections ? (
             g.sections.map((sec) => (

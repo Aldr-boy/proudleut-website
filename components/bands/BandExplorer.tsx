@@ -14,6 +14,7 @@ import { buildFinderFilterUrl, buildOccasionNavUrl } from '@/lib/bands/finderRou
 import { getCategoryBySlug } from '@/lib/categories';
 import { resolveBandFinderThemeNav } from '@/lib/bands/bandFinderThemes';
 import { resolveBandartThemeLink, type BandartThemeLink } from '@/lib/bands/bandartThemeLink';
+import BandartThemePill from '@/components/bands/BandartThemePill';
 import type { BandFinderThemeKey } from '@/lib/bands/bandFinderThemes';
 import type { BandFinderThemeImage } from '@/lib/bands/bandFinderThemeImages';
 import { useAnfrageStore } from '@/stores/anfrageStore';
@@ -1148,18 +1149,7 @@ export default function BandExplorer({ bands, regions, lockedOccasion, themeImag
           Bayern entdecken →"), ueber der Ergebniszeile. selectedBandtyp ist
           derselbe Zustand, ob per Auswahl im Finder oder per ?bandtyp=-URL
           gesetzt. Der Link wird bewusst angeklickt, Filter bleiben unberuehrt. */}
-      {bandartThemeLink && (
-        <p className="mb-4">
-          <Link
-            href={bandartThemeLink.href}
-            className="text-sm font-semibold text-pl-accent-deep underline-offset-2 hover:underline hover:text-pl-accent
-                       motion-safe:transition-colors focus-visible:outline-2 focus-visible:outline-offset-2
-                       focus-visible:outline-[var(--pl-accent)]"
-          >
-            {bandartThemeLink.label}
-          </Link>
-        </p>
-      )}
+      {bandartThemeLink && <BandartThemePill link={bandartThemeLink} className="mb-6" />}
 
       {/*
         Zähler + Reset: immer als Spacer gerendert (konsistenter Abstand zum Grid).

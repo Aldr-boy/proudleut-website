@@ -140,7 +140,7 @@ export const THEME_PAGES: ThemePageDef[] = [
     published: (active) => countVolksmusikBands(resolveVolksmusikGroups(active)) >= VOLKSMUSIK_MIN_BANDS,
     listedSlugs: new Set(volksmusikGroups.flatMap((g) => g.bands.map((b) => b.slug))),
     suggests: ['festzelt-bayern', 'hochzeit-oberpfalz'],
-    bandart: { bandtyp: 'Volksmusik', linkLabel: 'Volksmusik in Bayern entdecken →' },
+    bandart: { bandtyp: 'Volksmusik', linkLabel: 'Volksmusik in Bayern' },
   },
 ]
 

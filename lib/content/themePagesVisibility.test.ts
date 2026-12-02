@@ -100,7 +100,7 @@ test('Empfehlungen: nur sichtbare Ziele, nie die Seite selbst, ohne Ziel kein Bl
 
 test('Bandart-Link: nur Volksmusik, mit Linktext und Ziel', () => {
   assert.deepEqual(getBandartThemeLinks(ALL), [
-    { bandtyp: 'Volksmusik', href: '/volksmusik', label: 'Volksmusik in Bayern entdecken →' },
+    { bandtyp: 'Volksmusik', href: '/volksmusik', label: 'Volksmusik in Bayern' },
   ])
   assert.deepEqual(getBandartThemeLinks(new Set()), [])
 })
@@ -129,7 +129,7 @@ test('Finder und Inspirationsreiter binden den Link ein (Quelltext-Struktur)', (
   assert.match(explorer, /bandartLinks\?: BandartThemeLink\[\]/)
   assert.match(explorer, /resolveBandartThemeLink\(selectedBandtyp, bandartLinks\)/)
   // Link steht VOR der Ergebniszeile (Zaehler + Reset)
-  const linkIdx = explorer.indexOf('{bandartThemeLink && (')
+  const linkIdx = explorer.indexOf('{bandartThemeLink && <BandartThemePill')
   const rowIdx = explorer.indexOf('Zähler + Reset:')
   assert.ok(linkIdx > 0 && rowIdx > linkIdx)
   // Filterlogik unveraendert: Panel setzt weiter den Filter ueber buildFilterUrl({ bandtyp })
@@ -138,7 +138,22 @@ test('Finder und Inspirationsreiter binden den Link ein (Quelltext-Struktur)', (
   const insp = read('components', 'bands', 'BandInspirationen.tsx')
   assert.match(insp, /resolveBandartThemeLink\(g\.label, bandartLinks\)/)
   // Link steht im Panel des Reiters (nur im aktiven Reiter sichtbar)
-  assert.ok(insp.indexOf('hidden={active !== i}') < insp.indexOf('themeLink.href'))
+  assert.ok(insp.indexOf('hidden={active !== i}') < insp.indexOf('<BandartThemePill'))
+
+  // Darstellung: Pill im Stil der Regions-Pills, Finder mit Ueberschrift, Reiter ohne
+  assert.match(explorer, /<BandartThemePill link=\{bandartThemeLink\} className="mb-6" \/>/)
+  assert.match(insp, /<BandartThemePill link=\{themeLink\} showHeading=\{false\} className="mb-6" \/>/)
+  const pill = read('components', 'bands', 'BandartThemePill.tsx')
+  assert.match(pill, /Mehr zum Thema/)
+  assert.match(pill, /text-xs font-semibold uppercase tracking-wider text-pl-text-muted/)
+  assert.match(pill, /rounded-full bg-pl-elevated border border-pl-soft/)
+  assert.match(pill, /\{link\.label\}\s*<span aria-hidden="true">→<\/span>/)
+  assert.match(pill, /showHeading = true/)
+  // dieselben Pill-Klassen wie die Regions-Pills auf den Anlassseiten
+  const slugPage = read('app', 'veranstaltung', '[slug]', 'page.tsx')
+  for (const cls of ['inline-flex min-h-11 items-center gap-2 px-5 rounded-full bg-pl-elevated border border-pl-soft', 'text-sm font-semibold text-pl-text hover:border-pl-accent hover:text-pl-accent']) {
+    assert.ok(pill.includes(cls) && slugPage.includes(cls), cls)
+  }
 
   const bands = read('app', 'bands', 'page.tsx')
   assert.match(bands, /getBandartThemeLinks\(new Set\(activeBands\.map/)
