@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Image from 'next/image';
+import Link from 'next/link';
 import { getAllBandsFromSupabase } from '@/lib/supabase/queries';
 import { normalizeBandFromSupabase } from '@/lib/supabase/normalizeBand';
 import BandCard from '@/components/BandCard';
@@ -86,6 +87,8 @@ export default async function HochzeitOberpfalzPage() {
     rows.map((row) => [row.slug as string, normalizeBandFromSupabase(row)] as const)
   );
   const hero = hochzeitOberpfalzHero;
+  // Bildlink: bandBySlug enthält alle aktiven Bands (nicht nur die Seitenauswahl).
+  const featuredBand = hero.featuredBandSlug ? bandBySlug.get(hero.featuredBandSlug) : undefined;
 
   return (
     <>
@@ -114,6 +117,21 @@ export default async function HochzeitOberpfalzPage() {
               'linear-gradient(to right, rgba(18,16,26,0.92) 0%, rgba(18,16,26,0.7) 45%, rgba(18,16,26,0.3) 100%)',
           }}
         />
+        {featuredBand && (
+          // Mobil im Fotobereich über dem Titel (Titel beginnt bei 50svh), am
+          // Desktop unten links im Foto, im Fußabstand unter dem Inhalt.
+          <div className="absolute inset-x-0 z-10 top-[calc(50svh-3.75rem)] md:top-auto md:bottom-4 pointer-events-none">
+            <div className="pl-container-shell px-4 sm:px-6">
+              <Link
+                href={`/band/${featuredBand.slug}`}
+                className="pointer-events-auto inline-flex min-h-11 items-center text-sm font-medium text-pl-on-stage underline underline-offset-4 decoration-pl-on-stage/60 hover:decoration-pl-on-stage focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pl-accent-light"
+                style={{ textShadow: '0 1px 6px rgba(18,16,26,0.85), 0 0 14px rgba(18,16,26,0.6)' }}
+              >
+                Im Bild: {featuredBand.name}
+              </Link>
+            </div>
+          </div>
+        )}
         <div className="relative z-10 w-full pl-container-shell px-4 sm:px-6 pt-[50svh] md:pt-36 pb-12 md:pb-20">
           <div className="grid grid-cols-1 lg:grid-cols-[1.35fr_1fr] gap-10 lg:gap-16 items-end">
             <div className="max-w-[640px]">
