@@ -9,6 +9,7 @@ import { getBandFinderThemeImages } from '@/lib/bands/bandFinderThemeImages';
 import BandInspirationen, { type InspirationBand, type InspirationGroup } from '@/components/bands/BandInspirationen';
 import { BANDTYP_PREFERRED_ORDER } from '@/lib/bands/bandtypOrder';
 import { absoluteUrl } from '@/lib/seo/metadata';
+import { getBandartThemeLinks } from '@/lib/content/themePages';
 
 export const revalidate = 300;
 
@@ -41,6 +42,10 @@ export default async function BandsPage() {
   const regions = REGION_ORDER.filter((r) =>
     activeBands.some((b) => getBandRegionBucket(b) === r)
   );
+
+  // Links Bandart -> Themenseite (z. B. Volksmusik -> /volksmusik) fuer Finder und
+  // Inspirationsreiter; nur sichtbare Ziele (lib/content/themePages.ts).
+  const bandartLinks = getBandartThemeLinks(new Set(activeBands.map((b) => b.slug)));
 
   // "Inspirationen fuer dein Event": jede aktive Band genau einmal, bei ihrer
   // primaeren Bandart; Bandarten unter MIN_BANDS_PER_TAB Bands und Bands ohne
@@ -113,10 +118,10 @@ export default async function BandsPage() {
           <p className="pl-container-shell px-4 sm:px-6 text-pl-text-muted">Keine Bands gefunden.</p>
         ) : (
           <Suspense fallback={null}>
-            <BandExplorer bands={activeBands} regions={regions} themeImages={themeImages} />
+            <BandExplorer bands={activeBands} regions={regions} themeImages={themeImages} bandartLinks={bandartLinks} />
           </Suspense>
         )}
-        {groups.length > 0 && <BandInspirationen groups={groups} />}
+        {groups.length > 0 && <BandInspirationen groups={groups} bandartLinks={bandartLinks} />}
       </section>
     </main>
   );

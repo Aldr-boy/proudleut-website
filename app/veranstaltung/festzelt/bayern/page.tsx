@@ -3,6 +3,8 @@ import Image from 'next/image';
 import { getAllBandsFromSupabase } from '@/lib/supabase/queries';
 import { normalizeBandFromSupabase } from '@/lib/supabase/normalizeBand';
 import BandCard from '@/components/BandCard';
+import ThemeRecommendations from '@/components/ThemeRecommendations';
+import { getThemeSuggestions } from '@/lib/content/themePages';
 import { Button } from '@/components/ui/Button';
 import { DEFAULT_SOCIAL_IMAGE } from '@/lib/seo/metadata';
 import {
@@ -77,6 +79,7 @@ export default async function FestzeltBayernPage() {
     rows.map((row) => [row.slug as string, normalizeBandFromSupabase(row)] as const)
   );
   const hero = festzeltBayernHero;
+  const suggestions = getThemeSuggestions('festzelt-bayern', activeSlugsOf(rows));
 
   return (
     <>
@@ -284,6 +287,9 @@ export default async function FestzeltBayernPage() {
           </Button>
         </div>
       </section>
+
+      {/* Empfehlungen auf andere Themenseiten, nur sichtbare Ziele (lib/content/themePages.ts) */}
+      <ThemeRecommendations items={suggestions} />
     </>
   );
 }

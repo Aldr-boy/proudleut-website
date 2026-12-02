@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
+import { resolveBandartThemeLink, type BandartThemeLink } from '@/lib/bands/bandartThemeLink';
 
 export type InspirationBand = { slug: string; name: string; place?: string };
 
@@ -33,7 +34,16 @@ function BandList({ bands }: { bands: InspirationBand[] }) {
 
 // Alle Gruppen werden immer gerendert (auch serverseitig im HTML);
 // inaktive Reiter sind nur per `hidden` ausgeblendet.
-export default function BandInspirationen({ groups }: { groups: InspirationGroup[] }) {
+// bandartLinks: Link auf die Themenseite der Bandart (z. B. "Volksmusik"),
+// nur mit sichtbaren Zielen; er steht im Panel des passenden Reiters und
+// damit nur im aktiven Reiter sichtbar.
+export default function BandInspirationen({
+  groups,
+  bandartLinks,
+}: {
+  groups: InspirationGroup[];
+  bandartLinks?: BandartThemeLink[];
+}) {
   const [active, setActive] = useState(0);
 
   return (
@@ -75,6 +85,21 @@ export default function BandInspirationen({ groups }: { groups: InspirationGroup
           aria-labelledby={`insp-tab-${i}`}
           hidden={active !== i}
         >
+          {(() => {
+            const themeLink = resolveBandartThemeLink(g.label, bandartLinks);
+            return themeLink ? (
+              <p className="mb-6">
+                <Link
+                  href={themeLink.href}
+                  className="text-sm font-semibold text-pl-accent-deep underline-offset-2 hover:underline hover:text-pl-accent
+                             motion-safe:transition-colors focus-visible:outline-2 focus-visible:outline-offset-2
+                             focus-visible:outline-[var(--pl-accent)]"
+                >
+                  {themeLink.label}
+                </Link>
+              </p>
+            ) : null;
+          })()}
           {g.sections ? (
             g.sections.map((sec) => (
               <div key={sec.label} className="mt-10 first:mt-0">

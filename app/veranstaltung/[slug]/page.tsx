@@ -12,7 +12,7 @@ import { fetchEventCategoryHero } from '@/sanity/lib/fetchEventCategoryHero';
 import { urlFor } from '@/sanity/lib/image';
 import { absoluteUrl, isAbsoluteHttpsUrl, DEFAULT_SOCIAL_IMAGE } from '@/lib/seo/metadata';
 import { getBandFinderThemeImages } from '@/lib/bands/bandFinderThemeImages';
-import { getPublishedThemePagesForOccasion } from '@/lib/content/themePages';
+import { getBandartThemeLinks, getPublishedThemePagesForOccasion } from '@/lib/content/themePages';
 import { getOccasionEditorial } from '@/lib/content/occasionEditorial';
 import OccasionEditorial from '@/components/OccasionEditorial';
 
@@ -96,10 +96,10 @@ export default async function VeranstaltungPage({ params }: Props) {
 
   // Collections dieses Anlasses (gleiche Quelle und Veroeffentlichungsregel
   // wie Sitemap und Bandseiten); getAllBandsFromSupabase liefert nur aktive Bands.
-  const collections = getPublishedThemePagesForOccasion(
-    slug,
-    new Set(allBands.map((b) => b.slug)),
-  );
+  const activeSlugs = new Set(allBands.map((b) => b.slug));
+  const collections = getPublishedThemePagesForOccasion(slug, activeSlugs);
+  // Dieselbe Link-Logik wie auf /bands: Bandart -> Themenseite (z. B. Volksmusik).
+  const bandartLinks = getBandartThemeLinks(activeSlugs);
 
   const editorial = getOccasionEditorial(slug);
   const h1 = category.h1Title ?? category.title;
@@ -169,6 +169,7 @@ export default async function VeranstaltungPage({ params }: Props) {
               regions={regions}
               lockedOccasion={category.slug}
               themeImages={themeImages}
+              bandartLinks={bandartLinks}
             />
           </Suspense>
         )}
