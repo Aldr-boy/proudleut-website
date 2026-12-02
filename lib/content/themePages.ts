@@ -20,11 +20,19 @@ import {
   hochzeitOberpfalzGroups,
   resolveHochzeitOberpfalzGroups,
 } from './hochzeitOberpfalz.ts'
+import {
+  VOLKSMUSIK_MIN_BANDS,
+  VOLKSMUSIK_PATH,
+  countVolksmusikBands,
+  resolveVolksmusikGroups,
+  volksmusikGroups,
+} from './volksmusik.ts'
 
 export type ThemePageLink = {
   path: string
   // Zugehoerige Anlass-Slug (Footer-Unterpunkt steht unter diesem Anlass).
-  occasionSlug: 'hochzeit' | 'festzelt'
+  // 'volksmusik' ist kein Anlass, sondern eine Bandart-Seite; es gibt dazu keine Anlassseite mit Pills.
+  occasionSlug: 'hochzeit' | 'festzelt' | 'volksmusik'
   // Anlass als kleine Zeile auf der Bandseiten-Karte.
   occasionLabel: string
   // Titel der Collection (Bandseiten-Karte).
@@ -62,6 +70,16 @@ const THEME_PAGES: ThemePageDef[] = [
     published: (active) =>
       countFestzeltBayernBands(resolveFestzeltBayernGroups(active)) >= FESTZELT_BAYERN_MIN_BANDS,
     listedSlugs: new Set(festzeltBayernGroups.flatMap((g) => g.bands.map((b) => b.slug))),
+  },
+  {
+    path: VOLKSMUSIK_PATH,
+    occasionSlug: 'volksmusik',
+    occasionLabel: 'Volksmusik',
+    title: 'Volksmusik in Bayern',
+    regionLabel: 'Bayern',
+    // Gezaehlt werden eindeutige Bands (eine Gruppe in zwei Abschnitten zaehlt einmal).
+    published: (active) => countVolksmusikBands(resolveVolksmusikGroups(active)) >= VOLKSMUSIK_MIN_BANDS,
+    listedSlugs: new Set(volksmusikGroups.flatMap((g) => g.bands.map((b) => b.slug))),
   },
 ]
 
