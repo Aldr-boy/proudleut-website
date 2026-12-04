@@ -13,6 +13,7 @@ import type {
 } from '../types/band'
 import { compareBandDocuments } from '../bands/bandDocumentsSort.ts'
 import { compareReferenceEvents } from '../bands/bandReferenceEventsSort.ts'
+import { normalizeReferenceEventQuote } from '../bands/referenceEventQuote.ts'
 import { normalizePersonCredits } from '../people/normalizePerson.ts'
 import { PUBLIC_PROFILE_OVERRIDES } from '../bands/publicProfileOverrides.ts'
 
@@ -301,6 +302,7 @@ export function normalizeBandFromSupabase(row: unknown): Band {
       city:        str(re.city),
       year:        typeof re.year === 'number' ? re.year : undefined,
       description: str(re.description),
+      quote:       normalizeReferenceEventQuote(re),
       kind:        re.kind === 'hochzeit' ? 'hochzeit' as const : 'sonstiges' as const,
     }))
     .filter(re => re.eventName.length > 0)

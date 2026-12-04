@@ -16,6 +16,7 @@ import { validateBandDocumentPdfFile } from '@/lib/bandDocuments/validatePdfFile
 import { deleteBandDocumentFileIfUnreferenced } from '@/lib/bandDocuments/deleteBandDocumentFileIfUnreferenced'
 import { computeBandDocumentSwap } from '@/lib/bandDocuments/reorder'
 import { compareBandDocuments } from '@/lib/bands/bandDocumentsSort'
+import { parseReferenceEventQuoteInput } from '@/lib/bands/referenceEventQuote'
 import { isValidUrl } from '@/lib/bandIntro/validation'
 import { MAX_LENGTHS } from '@/lib/bandIntro/constants'
 import { resolveSocialLinkWrite } from '@/lib/socialLinks/resolveSocialLinkWrite'
@@ -2843,6 +2844,8 @@ const REFERENCE_EVENT_ERRCODE_TO_SLUG: Record<string, string> = {
   RE004: 'reference_event_not_found',
   RE005: 'reference_event_wrong_band',
   RE006: 'reference_event_invalid_direction',
+  RE008: 'reference_event_quote_incomplete',
+  RE009: 'reference_event_quote_too_long',
 }
 
 const REFERENCE_EVENT_MESSAGE_SLUGS = new Set(Object.values(REFERENCE_EVENT_ERRCODE_TO_SLUG))
@@ -2869,6 +2872,18 @@ function parseReferenceEventYear(formData: FormData): { ok: true; value: number 
   const n = Number(raw)
   if (!Number.isInteger(n)) return { ok: false }
   return { ok: true, value: n }
+}
+
+// Veranstalter-O-Ton: Zitat, Name, Funktion/Organisation. Alle drei leer ->
+// alle null (entfernt ein vorhandenes Zitat bewusst). Das Formular sendet
+// immer alle drei Felder (vorbelegt), ein anderes Feld zu aendern erhaelt das
+// Zitat deshalb. Format-Vorpruefung; die RPC/DB-CHECKs sichern dasselbe ab.
+function parseReferenceEventQuote(formData: FormData) {
+  return parseReferenceEventQuoteInput({
+    text: formData.get('quote_text') as string | null,
+    author: formData.get('quote_author') as string | null,
+    role: formData.get('quote_role') as string | null,
+  })
 }
 
 // Nur 'hochzeit' wird uebernommen; alles andere (auch leer) -> 'sonstiges'.
@@ -2899,9 +2914,11 @@ export async function createReferenceEventAction(formData: FormData): Promise<ne
   const kind = parseReferenceEventKind(formData)
   const yearField = parseReferenceEventYear(formData)
   if (!yearField.ok) referenceEventErrorRedirect(bandRow.id, 'reference_event_year_out_of_range')
+  const quoteField = parseReferenceEventQuote(formData)
+  if (!quoteField.ok) referenceEventErrorRedirect(bandRow.id, quoteField.error)
 
-  // V1.2: ruft die Ueberladung mit p_description und p_kind auf (siehe
-  // supabase/reference_events_kind.sql) -- die aelteren Fassungen bleiben
+  // Zitat-Release: ruft die Ueberladung mit p_quote_* auf (siehe
+  // supabase/reference_events_quote.sql) -- die aelteren Fassungen bleiben
   // bestehen und werden von diesem Admin-Code nicht mehr aufgerufen.
   const { error } = await client.rpc('fn_reference_event_create', {
     p_band_id: bandRow.id,
@@ -2911,6 +2928,9 @@ export async function createReferenceEventAction(formData: FormData): Promise<ne
     p_year: yearField.value,
     p_description: description,
     p_kind: kind,
+    p_quote_text: quoteField.value.text,
+    p_quote_author: quoteField.value.author,
+    p_quote_role: quoteField.value.role,
   })
 
   if (error) referenceEventErrorRedirect(bandRow.id, referenceEventErrorCode(error))
@@ -2946,9 +2966,11 @@ export async function updateReferenceEventAction(formData: FormData): Promise<ne
   const kind = parseReferenceEventKind(formData)
   const yearField = parseReferenceEventYear(formData)
   if (!yearField.ok) referenceEventErrorRedirect(bandRow.id, 'reference_event_year_out_of_range')
+  const quoteField = parseReferenceEventQuote(formData)
+  if (!quoteField.ok) referenceEventErrorRedirect(bandRow.id, quoteField.error)
 
-  // V1.2: ruft die Ueberladung mit p_description und p_kind auf (siehe
-  // supabase/reference_events_kind.sql) -- die aelteren Fassungen bleiben
+  // Zitat-Release: ruft die Ueberladung mit p_quote_* auf (siehe
+  // supabase/reference_events_quote.sql) -- die aelteren Fassungen bleiben
   // bestehen und werden von diesem Admin-Code nicht mehr aufgerufen.
   const { error } = await client.rpc('fn_reference_event_update', {
     p_id: reference_event_id,
@@ -2959,6 +2981,9 @@ export async function updateReferenceEventAction(formData: FormData): Promise<ne
     p_year: yearField.value,
     p_description: description,
     p_kind: kind,
+    p_quote_text: quoteField.value.text,
+    p_quote_author: quoteField.value.author,
+    p_quote_role: quoteField.value.role,
   })
 
   if (error) referenceEventErrorRedirect(bandRow.id, referenceEventErrorCode(error))

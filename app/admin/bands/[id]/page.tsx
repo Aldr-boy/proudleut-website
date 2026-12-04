@@ -237,6 +237,8 @@ const REFERENCE_EVENT_ERROR_MESSAGES: Record<string, string> = {
   reference_event_not_found:           'Diese Referenz wurde nicht gefunden – bitte Seite neu laden.',
   reference_event_wrong_band:          'Diese Referenz gehört nicht zu dieser Band – bitte Seite neu laden.',
   reference_event_invalid_direction:   'Unbekannte Verschieben-Aktion.',
+  reference_event_quote_incomplete:    'Zitat und Name gehören zusammen – bitte beides ausfüllen oder beides leeren. Die Funktion / Organisation gibt es nur mit Zitat und Name.',
+  reference_event_quote_too_long:      'Zitat, Name oder Funktion ist zu lang (Zitat max. 800, Name und Funktion je max. 200 Zeichen).',
   db_error:                            'Datenbankfehler – bitte erneut versuchen.',
 }
 
@@ -618,6 +620,9 @@ export default async function AdminBandDetailPage({
     city: string | null
     year: number | null
     description: string | null
+    quote_text: string | null
+    quote_author: string | null
+    quote_role: string | null
     kind: string | null
     sort_order: number
     created_at: string
@@ -731,7 +736,7 @@ export default async function AdminBandDetailPage({
       .returns<BandDocumentRow[]>(),
     client
       .from('reference_events')
-      .select('id, event_name, location_name, city, year, description, kind, sort_order, created_at')
+      .select('id, event_name, location_name, city, year, description, quote_text, quote_author, quote_role, kind, sort_order, created_at')
       .eq('band_id', id)
       .returns<ReferenceEventRow[]>(),
     client
@@ -904,6 +909,9 @@ export default async function AdminBandDetailPage({
       city: row.city ?? undefined,
       year: row.year ?? undefined,
       description: row.description ?? undefined,
+      quoteText: row.quote_text ?? undefined,
+      quoteAuthor: row.quote_author ?? undefined,
+      quoteRole: row.quote_role ?? undefined,
       kind: row.kind === 'hochzeit' ? 'hochzeit' : 'sonstiges',
       sortOrder: row.sort_order,
     }))

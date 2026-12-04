@@ -76,9 +76,18 @@ export type ReferenceEvent = {
   city?: string;
   year?: number;
   description?: string;
+  // Veranstalter-O-Ton (optional; Block erst mit Zitat UND Name), siehe
+  // lib/bands/referenceEventQuote.ts.
+  quote?: ReferenceEventQuote;
   // 'hochzeit' = erscheint im Hochzeitsblock der Bandseite (falls vorhanden),
   // sonst 'sonstiges' (Standard).
   kind?: 'hochzeit' | 'sonstiges';
+};
+
+export type ReferenceEventQuote = {
+  text: string;
+  author: string;
+  role?: string;
 };
 
 // Admin-spezifisches Pendant zu ReferenceEvent (Referenzverwaltung im
@@ -96,6 +105,9 @@ export type AdminReferenceEvent = {
   city?: string;
   year?: number;
   description?: string;
+  quoteText?: string;
+  quoteAuthor?: string;
+  quoteRole?: string;
   kind: 'hochzeit' | 'sonstiges';
   sortOrder: number;
 };

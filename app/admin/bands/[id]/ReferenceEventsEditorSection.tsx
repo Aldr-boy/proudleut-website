@@ -14,6 +14,70 @@ import {
 const LOCATION_LIST_ID = 'reference_location_suggestions'
 const CITY_LIST_ID = 'reference_city_suggestions'
 
+const FIELD_CLASS =
+  'w-full px-2.5 py-1.5 border border-gray-300 rounded-lg text-sm bg-white text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-violet-500 focus:border-transparent'
+
+// Veranstalter-O-Ton (Zitat, Name, Funktion/Organisation). Die drei Felder
+// werden im Bearbeiten-Formular immer vorbelegt mitgesendet -- ein anderes
+// Feld zu aendern erhaelt das Zitat; alle drei leeren entfernt es bewusst.
+// Zitat und Name gehoeren zusammen, die Funktion setzt beides voraus.
+function QuoteFields({
+  idPrefix,
+  quoteText,
+  quoteAuthor,
+  quoteRole,
+}: {
+  idPrefix: string
+  quoteText?: string
+  quoteAuthor?: string
+  quoteRole?: string
+}) {
+  return (
+    <>
+      <div className="sm:col-span-2">
+        <label htmlFor={`${idPrefix}_quote_text`} className="block text-xs font-medium text-gray-600 mb-1">
+          Zitat <span className="text-gray-400 font-normal">(optional, Veranstalter-O-Ton)</span>
+        </label>
+        <textarea
+          id={`${idPrefix}_quote_text`}
+          name="quote_text"
+          rows={3}
+          defaultValue={quoteText ?? ''}
+          maxLength={800}
+          placeholder="Was der Veranstalter über die Band sagt – ohne Anführungszeichen"
+          className={FIELD_CLASS}
+        />
+      </div>
+      <div>
+        <label htmlFor={`${idPrefix}_quote_author`} className="block text-xs font-medium text-gray-600 mb-1">
+          Name <span className="text-gray-400 font-normal">(zum Zitat)</span>
+        </label>
+        <input
+          id={`${idPrefix}_quote_author`}
+          name="quote_author"
+          type="text"
+          defaultValue={quoteAuthor ?? ''}
+          maxLength={200}
+          className={FIELD_CLASS}
+        />
+      </div>
+      <div>
+        <label htmlFor={`${idPrefix}_quote_role`} className="block text-xs font-medium text-gray-600 mb-1">
+          Funktion / Organisation <span className="text-gray-400 font-normal">(optional)</span>
+        </label>
+        <input
+          id={`${idPrefix}_quote_role`}
+          name="quote_role"
+          type="text"
+          defaultValue={quoteRole ?? ''}
+          maxLength={200}
+          className={FIELD_CLASS}
+        />
+      </div>
+    </>
+  )
+}
+
 const KIND_SELECT_CLASS =
   'w-full px-2.5 py-1.5 border border-gray-300 rounded-lg text-sm bg-white text-gray-900 focus:outline-none focus:ring-2 focus:ring-violet-500 focus:border-transparent'
 
@@ -192,6 +256,13 @@ function ReferenceEventForm({
         />
       </div>
 
+      <QuoteFields
+        idPrefix={`reference_${referenceEvent.id}`}
+        quoteText={referenceEvent.quoteText}
+        quoteAuthor={referenceEvent.quoteAuthor}
+        quoteRole={referenceEvent.quoteRole}
+      />
+
       <div className="sm:col-span-2">
         <SaveButton label="Speichern" />
       </div>
@@ -311,6 +382,7 @@ function CreateReferenceEventForm({ bandId }: { bandId: string }) {
             className="w-full px-2.5 py-1.5 border border-gray-300 rounded-lg text-sm bg-white text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-violet-500 focus:border-transparent"
           />
         </div>
+        <QuoteFields idPrefix="new_reference_event" />
       </div>
 
       <div className="pt-1">
