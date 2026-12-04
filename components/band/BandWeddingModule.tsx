@@ -3,7 +3,9 @@ import type { Band } from '@/lib/types/band';
 import { hasWeddingContent } from '@/lib/bands/bandWeddingContent';
 import { getSoloFirstName } from '@/lib/bands/solo';
 import { weddingReferenceVenues } from '@/lib/bands/weddingReferenceVenues';
+import { weddingReferenceQuotes } from '@/lib/bands/referenceEventQuote';
 import { BandRow } from './BandRow';
+import { ReferenceQuote } from './ReferenceQuote';
 
 type Props = { band: Band };
 
@@ -18,6 +20,7 @@ export function BandWeddingModule({ band }: Props) {
 
   const info = band.weddingInfo;
   const venues = weddingReferenceVenues(band.referenceEvents);
+  const quotes = weddingReferenceQuotes(band.referenceEvents);
 
   const decisionCards = [
     info?.kidnappingBride != null
@@ -81,6 +84,19 @@ export function BandWeddingModule({ band }: Props) {
                   </Fragment>
                 ))}
               </p>
+            </div>
+          )}
+
+          {/* O-Toene zu Hochzeits-Referenzen: je Zitat der Bezug (Location/Ort,
+              sonst Name der Referenz) darueber, die Zuschreibung darunter. */}
+          {quotes.length > 0 && (
+            <div className="order-4 md:order-none md:col-span-2 md:border-t md:border-pl-soft md:pt-6 grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-5">
+              {quotes.map(({ label, quote }, i) => (
+                <div key={i} className="min-w-0">
+                  <p className="text-sm font-medium text-pl-text">{label}</p>
+                  <ReferenceQuote quote={quote} />
+                </div>
+              ))}
             </div>
           )}
       </div>

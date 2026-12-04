@@ -2,6 +2,7 @@ import type { Band, ReferenceEvent } from '@/lib/types/band';
 import { referenceEventsVariant } from '@/lib/bands/bandReferenceEventsLayout';
 import { referenceEventSublines } from '@/lib/bands/bandReferenceEventSubline';
 import { BandRow } from './BandRow';
+import { ReferenceQuote } from './ReferenceQuote';
 
 type Props = { band: Band; events?: ReferenceEvent[] };
 
@@ -24,6 +25,7 @@ export function BandReferenceEvents({ band, events = band.referenceEvents }: Pro
                 {line}
               </p>
             ))}
+            {ev.quote && <ReferenceQuote quote={ev.quote} />}
           </div>
         ))}
       </div>
