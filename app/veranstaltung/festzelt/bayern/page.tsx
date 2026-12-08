@@ -6,7 +6,7 @@ import BandCard from '@/components/BandCard';
 import ThemeRecommendations from '@/components/ThemeRecommendations';
 import { getThemeSuggestions } from '@/lib/content/themePages';
 import { Button } from '@/components/ui/Button';
-import { DEFAULT_SOCIAL_IMAGE } from '@/lib/seo/metadata';
+import { absoluteUrl } from '@/lib/seo/metadata';
 import {
   FESTZELT_BAYERN_ALL_BANDS_URL,
   FESTZELT_BAYERN_MIN_BANDS,
@@ -18,6 +18,7 @@ import {
   festzeltBayernMeta,
   festzeltBayernOrga,
   festzeltBayernPrice,
+  festzeltBayernSocialImage,
   festzeltBayernSteps,
   resolveFestzeltBayernGroups,
 } from '@/lib/content/festzeltBayern';
@@ -48,6 +49,12 @@ export async function generateMetadata(): Promise<Metadata> {
   const count = countFestzeltBayernBands(resolveFestzeltBayernGroups(activeSlugsOf(rows)));
   const indexable = count >= FESTZELT_BAYERN_MIN_BANDS;
   const { title, description, canonical } = festzeltBayernMeta;
+  const socialImage = {
+    url: absoluteUrl(festzeltBayernSocialImage.path),
+    width: festzeltBayernSocialImage.width,
+    height: festzeltBayernSocialImage.height,
+    alt: festzeltBayernHero.imageAlt,
+  };
 
   return {
     // absolute: der Titel enthält "– proudleut.com" bereits, das Layout-
@@ -61,13 +68,13 @@ export async function generateMetadata(): Promise<Metadata> {
       description,
       url: canonical,
       type: 'website',
-      images: [DEFAULT_SOCIAL_IMAGE],
+      images: [socialImage],
     },
     twitter: {
       card: 'summary_large_image',
       title,
       description,
-      images: [DEFAULT_SOCIAL_IMAGE.url],
+      images: [socialImage.url],
     },
   };
 }

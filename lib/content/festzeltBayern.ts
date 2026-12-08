@@ -19,6 +19,14 @@ export const festzeltBayernMeta = {
   canonical: 'https://www.proudleut.com/veranstaltung/festzelt/bayern',
 };
 
+// Link-Vorschau (og:image / twitter:image): statischer Zuschnitt 1200x630 des
+// Titelbilds, volle Breite, Ausschnitt mit Fahnen und vorderen Gesichtern.
+export const festzeltBayernSocialImage = {
+  path: '/images/veranstaltung/festzelt-gruendungsfest-wappersdorf-og.jpg',
+  width: 1200,
+  height: 630,
+};
+
 export const festzeltBayernHero = {
   imageSrc: '/images/veranstaltung/festzelt-gruendungsfest-wappersdorf.jpg',
   imageAlt:
