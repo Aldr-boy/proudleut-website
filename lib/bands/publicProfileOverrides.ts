@@ -38,6 +38,9 @@ export const PUBLIC_PROFILE_OVERRIDES: Record<string, PublicProfileOverride> = {
   'lpc-music': {
     bandartLabel: 'Liveband',
   },
+  'zruck-zu-dir': {
+    bandartLabel: 'Bayerische Live- und Partyband',
+  },
   '9to5': {
     bandartLabel: 'Live- und Showband',
     hideLocation: true,
