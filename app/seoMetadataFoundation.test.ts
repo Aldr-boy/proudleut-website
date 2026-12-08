@@ -115,3 +115,40 @@ test('Keine der ausgeschlossenen Baustellen wird in diesen drei Routendateien be
     assert.ok(!source.includes('useState'), `${label}: Server Component darf kein useState einfuehren`)
   }
 })
+
+// Pilot Festzelt Bayern: eigenes Link-Vorschaubild (statisches JPEG 1200x630)
+// statt des allgemeinen Logos. Volksmusik und Hochzeit Oberpfalz bleiben beim
+// allgemeinen Bild.
+const festzeltPageSource = readFileSync(path.join(appDir, 'veranstaltung', 'festzelt', 'bayern', 'page.tsx'), 'utf8')
+const festzeltContentSource = readFileSync(path.join(appDir, '..', 'lib', 'content', 'festzeltBayern.ts'), 'utf8')
+
+test('Festzelt Bayern: og:image und twitter:image zeigen auf das eigene 1200x630-JPEG, nicht auf DEFAULT_SOCIAL_IMAGE', () => {
+  assert.ok(!/DEFAULT_SOCIAL_IMAGE/.test(festzeltPageSource))
+  assert.match(festzeltPageSource, /url:\s*absoluteUrl\(festzeltBayernSocialImage\.path\)/)
+  assert.match(festzeltPageSource, /alt:\s*festzeltBayernHero\.imageAlt/)
+  assert.match(festzeltPageSource, /images:\s*\[socialImage\],/)
+  assert.match(festzeltPageSource, /images:\s*\[socialImage\.url\]/)
+  assert.match(festzeltContentSource, /path:\s*'\/images\/veranstaltung\/festzelt-gruendungsfest-wappersdorf-og\.jpg'/)
+  assert.match(festzeltContentSource, /width:\s*1200,\s*height:\s*630/)
+})
+
+test('Festzelt Bayern: die Bilddatei existiert, ist ein JPEG mit 1200x630 und hoechstens 300 KB', () => {
+  const file = path.join(appDir, '..', 'public', 'images', 'veranstaltung', 'festzelt-gruendungsfest-wappersdorf-og.jpg')
+  const buf = readFileSync(file)
+  assert.ok(buf.length <= 300 * 1024, `zu gross: ${buf.length} Bytes`)
+  assert.deepEqual([...buf.subarray(0, 3)], [0xff, 0xd8, 0xff])
+  // Groesse aus dem ersten SOF-Marker (0xC0/0xC2) lesen.
+  let i = 2
+  let size: { w: number; h: number } | null = null
+  while (i < buf.length) {
+    assert.equal(buf[i], 0xff)
+    const marker = buf[i + 1]
+    const len = buf.readUInt16BE(i + 2)
+    if (marker === 0xc0 || marker === 0xc2) {
+      size = { h: buf.readUInt16BE(i + 5), w: buf.readUInt16BE(i + 7) }
+      break
+    }
+    i += 2 + len
+  }
+  assert.deepEqual(size, { w: 1200, h: 630 })
+})
