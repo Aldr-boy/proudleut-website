@@ -92,7 +92,7 @@ export function renderBandIntroConfirmationMail(content: ConfirmationMailContent
   const bodyText = joinNonEmpty([
     `Servus ${preferredName},`,
     '',
-    'schön, dass du dich meldest. Deine Infos sind bei mir angekommen.',
+    'deine Infos sind angekommen, vielen Dank dafür.',
     '',
     'Bevor ich ein Profil auf proudleut aufbaue, würde ich dich gern kurz telefonisch kennenlernen und offene Fragen von deiner Seite klären. Antworte mir dafür einfach auf diese Mail mit zwei oder drei Terminen, an denen es bei dir gut passt, und der Telefonnummer, unter der ich dich am besten erreichen kann.',
     '',
@@ -117,7 +117,7 @@ export function renderBandIntroConfirmationMailHtml(content: ConfirmationMailCon
 
   const bodyHtml = `
     <p style="margin:0 0 14px 0;">Servus <strong>${safePreferredName}</strong>,</p>
-    <p style="margin:0 0 18px 0;">schön, dass du dich meldest. Deine Infos sind bei mir angekommen.</p>
+    <p style="margin:0 0 18px 0;">deine Infos sind angekommen, vielen Dank dafür.</p>
     <p style="margin:0 0 22px 0;">Bevor ich ein Profil auf proudleut aufbaue, würde ich dich gern kurz telefonisch kennenlernen und offene Fragen von deiner Seite klären. Antworte mir dafür einfach auf diese Mail mit zwei oder drei Terminen, an denen es bei dir gut passt, und der Telefonnummer, unter der ich dich am besten erreichen kann.</p>
     <p style="margin:0 0 22px 0;">Ich melde mich dann gern bei dir und freue mich aufs Kennenlernen.</p>
     <p style="margin:0;">Liebe Grüße<br><strong>Alex</strong></p>
