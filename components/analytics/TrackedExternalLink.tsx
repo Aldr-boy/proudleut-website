@@ -20,7 +20,7 @@ export function TrackedExternalLink({ eventName, children, ...rest }: Props) {
     <a
       {...rest}
       target="_blank"
-      rel="noopener noreferrer"
+      rel="noopener"
       onClick={() => {
         try {
           trackEvent(eventName);
