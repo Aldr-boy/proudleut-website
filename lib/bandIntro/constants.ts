@@ -36,7 +36,10 @@ export const CURRENT_DATENSCHUTZ_VERSION = 'v2-2026-10';
 // fachlichen Mehrwert.
 export { ANFRAGE_SENDER_EMAIL as BAND_INTRO_SENDER_EMAIL, ANFRAGE_SENDER_NAME as BAND_INTRO_SENDER_NAME } from '../anfrage/constants.ts';
 
-export const BAND_INTRO_TEMPLATE_VERSION = 'v1';
+// Verzoegerung der Bestaetigungsmail an die Band (Resend scheduledAt).
+export const BAND_INTRO_CONFIRMATION_DELAY_MS = 5 * 60 * 1000;
+
+export const BAND_INTRO_TEMPLATE_VERSION = 'v2';
 
 // /datenschutz -- dieselbe Quelle wie lib/anfrage/constants.ts::LEGAL_LINKS,
 // hier erneut exportiert, damit dieser Ordner nicht fuer eine einzelne

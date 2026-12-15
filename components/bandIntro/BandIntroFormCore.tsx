@@ -183,14 +183,14 @@ export function BandIntroFormCore({ onSuccess }: Props) {
     return (
       <div className="py-10 px-1 text-center" role="status">
         <p className="text-lg font-bold text-[#ede8e3]">
-          Danke – eure Bandvorstellung ist angekommen.
+          Danke, deine Vorstellung ist angekommen.
         </p>
         <p className="mt-3 text-sm text-[#8a7e84] leading-relaxed max-w-[42ch] mx-auto">
-          Ich schaue mir eure Infos in Ruhe an und melde mich bei dir.
+          Ich schaue mir deine Infos in Ruhe an und melde mich bei dir.
         </p>
         {confirmationMailSent && (
           <p className="mt-4 text-xs text-[#6b5f65]">
-            Eine Bestätigung ist unterwegs an eure E-Mail-Adresse.
+            Du hörst in Kürze per Mail von mir.
           </p>
         )}
       </div>

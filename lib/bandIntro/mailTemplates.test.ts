@@ -64,7 +64,7 @@ test('renderBandIntroConfirmationMail: fordert zu Antwort mit 2-3 Terminvorschla
 
 test('renderBandIntroConfirmationMail: fordert die beste Rueckruf-Telefonnummer an', () => {
   const { bodyText } = renderBandIntroConfirmationMail({ bandName: 'Testband', firstName: 'Anna', nickname: null })
-  assert.ok(bodyText.includes('der Telefonnummer, unter der ich dich am besten erreiche'))
+  assert.ok(bodyText.includes('der Telefonnummer, unter der ich dich am besten erreichen kann'))
 })
 
 test('renderBandIntroConfirmationMail: enthaelt keinen meetergo-Link, keinen Terminplaner, keine Online-Terminbuchung', () => {
@@ -74,6 +74,34 @@ test('renderBandIntroConfirmationMail: enthaelt keinen meetergo-Link, keinen Ter
   assert.ok(!/terminplaner|online.?termin/i.test(bodyText))
 })
 
+test('renderBandIntroConfirmationMail: neuer Betreff und neuer Text', () => {
+  const { subject, bodyText } = renderBandIntroConfirmationMail({ bandName: 'Testband', firstName: 'Anna', nickname: null })
+  assert.equal(subject, 'Danke für deine Nachricht an proudleut')
+  assert.ok(bodyText.includes('schön, dass du dich meldest. Deine Infos sind bei mir angekommen.'))
+  assert.ok(bodyText.includes('Bevor ich ein Profil auf proudleut aufbaue'))
+  assert.ok(bodyText.includes('Ich melde mich dann gern bei dir und freue mich aufs Kennenlernen.'))
+  assert.ok(bodyText.includes('Liebe Grüße\nAlex'))
+})
+
+test('renderBandIntroConfirmationMail: neuer Text ohne Gedankenstriche und Ausrufezeichen, Footer bleibt', () => {
+  const { subject, bodyText } = renderBandIntroConfirmationMail({ bandName: 'Testband', firstName: 'Anna', nickname: null })
+  const withoutFooter = bodyText.split('\n—\n')[0]
+  assert.ok(!/[–—]/.test(subject + withoutFooter))
+  assert.ok(!/!/.test(subject + bodyText))
+  assert.ok(bodyText.includes('Impressum: '))
+  assert.ok(bodyText.includes('Datenschutz: '))
+})
+
+test('renderBandIntroConfirmationMailHtml: neuer Preheader und gleicher Text wie Plain-Text', () => {
+  const html = renderBandIntroConfirmationMailHtml({ bandName: 'Testband', firstName: 'Anna', nickname: null })
+  assert.ok(html.includes('Lass uns telefonisch kennenlernen und offene Fragen klären.'))
+  assert.ok(html.includes('<title>Danke für deine Nachricht an proudleut</title>'))
+  assert.ok(html.includes('schön, dass du dich meldest. Deine Infos sind bei mir angekommen.'))
+  assert.ok(html.includes('Ich melde mich dann gern bei dir und freue mich aufs Kennenlernen.'))
+  assert.ok(!/[–—]/.test(html))
+  assert.ok(!/!/.test(html.replace(/<!doctype html>/i, '')))
+})
+
 test('renderBandIntroConfirmationMailHtml: enthaelt keinen meetergo-Link, keinen Terminplaner-Button', () => {
   const html = renderBandIntroConfirmationMailHtml({ bandName: 'Testband', firstName: 'Anna', nickname: null })
   assert.ok(!/meetergo/i.test(html))
@@ -81,8 +109,8 @@ test('renderBandIntroConfirmationMailHtml: enthaelt keinen meetergo-Link, keinen
   assert.ok(html.includes('Antworte mir dafür einfach auf diese Mail'))
 })
 
-test('renderBandIntroConfirmationMailHtml: escaped HTML-Sonderzeichen in Bandname/Namen', () => {
-  const html = renderBandIntroConfirmationMailHtml({ bandName: '<script>alert(1)</script>', firstName: 'Anna', nickname: null })
+test('renderBandIntroConfirmationMailHtml: escaped HTML-Sonderzeichen in der Anrede', () => {
+  const html = renderBandIntroConfirmationMailHtml({ bandName: 'Testband', firstName: '<script>alert(1)</script>', nickname: null })
   assert.ok(!html.includes('<script>alert(1)</script>'))
   assert.ok(html.includes('&lt;script&gt;'))
 })
