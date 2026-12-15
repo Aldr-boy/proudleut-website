@@ -35,7 +35,7 @@ function renderInline(segment: string, paraIndex: number, lineIndex: number): Re
       nodes.push(<strong key={key}>{match[1]}</strong>);
     } else if (match[2] && match[3]) {
       nodes.push(
-        <a key={key} href={match[3]} target="_blank" rel="noopener noreferrer">
+        <a key={key} href={match[3]} target="_blank" rel="noopener">
           {match[2]}
         </a>
       );

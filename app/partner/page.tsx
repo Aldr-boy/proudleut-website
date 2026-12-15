@@ -73,7 +73,7 @@ export default function PartnerPage() {
                 <a
                   href={partner.href}
                   target="_blank"
-                  rel="noopener noreferrer"
+                  rel="noopener"
                   className={`inline-flex items-center gap-1 text-base font-semibold text-pl-accent-deep hover:text-pl-accent motion-safe:transition-colors ${FOCUS_RING}`}
                 >
                   Zur Website
