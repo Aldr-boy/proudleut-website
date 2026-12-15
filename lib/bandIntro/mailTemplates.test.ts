@@ -77,7 +77,7 @@ test('renderBandIntroConfirmationMail: enthaelt keinen meetergo-Link, keinen Ter
 test('renderBandIntroConfirmationMail: neuer Betreff und neuer Text', () => {
   const { subject, bodyText } = renderBandIntroConfirmationMail({ bandName: 'Testband', firstName: 'Anna', nickname: null })
   assert.equal(subject, 'Danke für deine Nachricht an proudleut')
-  assert.ok(bodyText.includes('schön, dass du dich meldest. Deine Infos sind bei mir angekommen.'))
+  assert.ok(bodyText.includes('deine Infos sind angekommen, vielen Dank dafür.'))
   assert.ok(bodyText.includes('Bevor ich ein Profil auf proudleut aufbaue'))
   assert.ok(bodyText.includes('Ich melde mich dann gern bei dir und freue mich aufs Kennenlernen.'))
   assert.ok(bodyText.includes('Liebe Grüße\nAlex'))
@@ -96,7 +96,7 @@ test('renderBandIntroConfirmationMailHtml: neuer Preheader und gleicher Text wie
   const html = renderBandIntroConfirmationMailHtml({ bandName: 'Testband', firstName: 'Anna', nickname: null })
   assert.ok(html.includes('Lass uns telefonisch kennenlernen und offene Fragen klären.'))
   assert.ok(html.includes('<title>Danke für deine Nachricht an proudleut</title>'))
-  assert.ok(html.includes('schön, dass du dich meldest. Deine Infos sind bei mir angekommen.'))
+  assert.ok(html.includes('deine Infos sind angekommen, vielen Dank dafür.'))
   assert.ok(html.includes('Ich melde mich dann gern bei dir und freue mich aufs Kennenlernen.'))
   assert.ok(!/[–—]/.test(html))
   assert.ok(!/!/.test(html.replace(/<!doctype html>/i, '')))
