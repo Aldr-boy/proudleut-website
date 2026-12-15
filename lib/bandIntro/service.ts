@@ -13,6 +13,7 @@ import type { ResendEmailsClient } from '../anfrage/mailSend.ts';
 import {
   CURRENT_DATENSCHUTZ_VERSION,
   BAND_INTRO_TEMPLATE_VERSION,
+  BAND_INTRO_CONFIRMATION_DELAY_MS,
   BAND_INTRO_SENDER_EMAIL,
   getBandIntroNotifyEmail,
 } from './constants.ts';
@@ -128,6 +129,9 @@ export async function submitBandIntro(
         bodyText: confirmationRendered.bodyText,
         html: confirmationHtml,
         idempotencyKey: `band-intro/${id}/confirmation/${BAND_INTRO_TEMPLATE_VERSION}`,
+        // Bestaetigung an die Band geht bewusst zeitversetzt raus (Resend
+        // scheduledAt). Die interne Mail an Xandi bleibt sofort.
+        scheduledAt: new Date(Date.now() + BAND_INTRO_CONFIRMATION_DELAY_MS).toISOString(),
       },
       deps.getResendClient()
     );

@@ -24,6 +24,9 @@ export type SendMailParams = {
   // Veranstalter-Bestaetigung (Block "Bandanfrage-Mail V3": unveraendert)
   // nutzt deshalb bewusst weiterhin keinen expliziten html-Parameter.
   html?: string;
+  // Optional: ISO-8601-Zeitpunkt, zu dem Resend die Mail versenden soll.
+  // Ohne Angabe geht die Mail wie bisher sofort raus.
+  scheduledAt?: string;
 };
 
 export type ResendEmailsClient = {
@@ -61,6 +64,7 @@ export async function sendMailViaResend(
         subject: params.subject,
         html,
         text: params.bodyText,
+        ...(params.scheduledAt ? { scheduledAt: params.scheduledAt } : {}),
       },
       { idempotencyKey: params.idempotencyKey }
     );

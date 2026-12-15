@@ -77,7 +77,7 @@ function buildRecordingClient(opts: { rateLimit?: 'allowed' | 'blocked' | 'fail_
 }
 
 function buildRecordingResend(behavior: (to: string) => { data: unknown; error: unknown }) {
-  const sendCalls: { to: string; subject: string; replyTo: string; bodyText: string; html: string }[] = []
+  const sendCalls: { to: string; subject: string; replyTo: string; bodyText: string; html: string; scheduledAt?: string }[] = []
   const send = async (payload: Record<string, unknown>) => {
     sendCalls.push({
       to: payload.to as string,
@@ -85,6 +85,7 @@ function buildRecordingResend(behavior: (to: string) => { data: unknown; error: 
       replyTo: payload.replyTo as string,
       bodyText: payload.text as string,
       html: payload.html as string,
+      scheduledAt: payload.scheduledAt as string | undefined,
     })
     return behavior(payload.to as string)
   }
@@ -188,6 +189,27 @@ test('submitBandIntro: erfolgreicher Submit speichert zuerst, sendet danach Best
     assert.equal(sendCalls.length, 2)
     assert.equal(sendCalls[0].to, 'anna@beispiel.de')
     assert.equal(sendCalls[1].to, 'xandi@proudleut.com')
+  }))
+
+test('submitBandIntro: Bestaetigungsmail an die Band wird per scheduledAt ca. 5 Minuten spaeter versendet, die interne Mail sofort', async () =>
+  withEnv({ BAND_INTRO_NOTIFY_EMAIL: 'xandi@proudleut.com' }, async () => {
+    const { client } = buildRecordingClient()
+    const { resendClient, sendCalls } = buildRecordingResend(() => ({ data: { id: 'msg_1' }, error: null }))
+
+    const before = Date.now()
+    await submitBandIntro(validSubmission(), { ipHash: 'a'.repeat(64) }, { client, getResendClient: () => resendClient })
+    const after = Date.now()
+
+    assert.equal(sendCalls.length, 2)
+    const scheduledAt = sendCalls[0].scheduledAt
+    assert.ok(typeof scheduledAt === 'string')
+    assert.match(scheduledAt as string, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/)
+    const scheduledMs = new Date(scheduledAt as string).getTime()
+    const delay = 5 * 60 * 1000
+    assert.ok(scheduledMs >= before + delay && scheduledMs <= after + delay)
+
+    assert.equal(sendCalls[1].to, 'xandi@proudleut.com')
+    assert.equal(sendCalls[1].scheduledAt, undefined)
   }))
 
 test('submitBandIntro: keine band_id im Insert-Payload, kein Schreiben in eine andere Tabelle', async () => {

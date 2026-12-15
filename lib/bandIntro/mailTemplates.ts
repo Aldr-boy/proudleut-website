@@ -87,18 +87,16 @@ export type ConfirmationMailContent = Pick<NormalizedBandIntroInput, 'bandName' 
 // getMeetergoBookingUrl wurden entfernt, siehe Abschlussbericht).
 export function renderBandIntroConfirmationMail(content: ConfirmationMailContent): RenderedMail {
   const preferredName = resolvePreferredName(content);
-  const subject = 'Deine Bandvorstellung bei proudleut ist angekommen';
+  const subject = 'Danke für deine Nachricht an proudleut';
 
   const bodyText = joinNonEmpty([
     `Servus ${preferredName},`,
     '',
-    `danke fürs Vorstellen von ${content.bandName} – eure Infos sind bei mir angekommen.`,
+    'schön, dass du dich meldest. Deine Infos sind bei mir angekommen.',
     '',
-    'Bevor wir eine Bandseite aufbauen, würde ich euch gern kurz kennenlernen und einmal miteinander telefonieren.',
+    'Bevor ich ein Profil auf proudleut aufbaue, würde ich dich gern kurz telefonisch kennenlernen und offene Fragen von deiner Seite klären. Antworte mir dafür einfach auf diese Mail mit zwei oder drei Terminen, an denen es bei dir gut passt, und der Telefonnummer, unter der ich dich am besten erreichen kann.',
     '',
-    'Antworte mir dafür einfach auf diese Mail mit zwei oder drei Terminen, an denen es bei dir gut passt, und der Telefonnummer, unter der ich dich am besten erreiche.',
-    '',
-    'Ich melde mich dann bei dir.',
+    'Ich melde mich dann gern bei dir und freue mich aufs Kennenlernen.',
     '',
     'Liebe Grüße',
     'Alex',
@@ -115,21 +113,19 @@ export function renderBandIntroConfirmationMail(content: ConfirmationMailContent
 export function renderBandIntroConfirmationMailHtml(content: ConfirmationMailContent): string {
   const preferredName = resolvePreferredName(content);
   const safePreferredName = escapeHtml(preferredName);
-  const safeBandName = escapeHtml(content.bandName);
   const { subject } = renderBandIntroConfirmationMail(content);
 
   const bodyHtml = `
     <p style="margin:0 0 14px 0;">Servus <strong>${safePreferredName}</strong>,</p>
-    <p style="margin:0 0 18px 0;">danke fürs Vorstellen von <strong>${safeBandName}</strong> – eure Infos sind bei mir angekommen.</p>
-    <p style="margin:0 0 22px 0;">Bevor wir eine Bandseite aufbauen, würde ich euch gern kurz kennenlernen und einmal miteinander telefonieren.</p>
-    <p style="margin:0 0 22px 0;">Antworte mir dafür einfach auf diese Mail mit zwei oder drei Terminen, an denen es bei dir gut passt, und der Telefonnummer, unter der ich dich am besten erreiche.</p>
-    <p style="margin:0 0 22px 0;">Ich melde mich dann bei dir.</p>
+    <p style="margin:0 0 18px 0;">schön, dass du dich meldest. Deine Infos sind bei mir angekommen.</p>
+    <p style="margin:0 0 22px 0;">Bevor ich ein Profil auf proudleut aufbaue, würde ich dich gern kurz telefonisch kennenlernen und offene Fragen von deiner Seite klären. Antworte mir dafür einfach auf diese Mail mit zwei oder drei Terminen, an denen es bei dir gut passt, und der Telefonnummer, unter der ich dich am besten erreichen kann.</p>
+    <p style="margin:0 0 22px 0;">Ich melde mich dann gern bei dir und freue mich aufs Kennenlernen.</p>
     <p style="margin:0;">Liebe Grüße<br><strong>Alex</strong></p>
   `;
 
   return wrapSimpleHtml({
     subject,
-    preheader: `Danke fürs Vorstellen von ${content.bandName} – lass uns kurz telefonieren.`,
+    preheader: 'Lass uns telefonisch kennenlernen und offene Fragen klären.',
     bodyHtml,
   });
 }
