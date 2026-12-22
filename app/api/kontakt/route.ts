@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getResendClient } from '@/lib/resend/client'
 import { ANFRAGE_SENDER_EMAIL, ANFRAGE_SENDER_NAME } from '@/lib/anfrage/constants'
+import { BOT_SUSPECT_MESSAGES, detectBotSuspicion } from '@/lib/anfrage/validation'
 
 const KONTAKT_RECIPIENT = 'alexander@proudleut.com'
 
@@ -26,14 +27,20 @@ export async function POST(req: NextRequest) {
 
   const p = body as Record<string, unknown>
 
-  // Honeypot → stille 200 (bewusstes Anti-Spam-Verhalten, Bot-Täuschung)
-  if (asString(p.firma_hidden) || asString(p.website_hidden)) {
-    return NextResponse.json({ ok: true })
-  }
-
-  // Zeitstempel-Check → stille 200 (bewusstes Anti-Spam-Verhalten, Bot-Täuschung)
-  if (typeof p.openedAt === 'number' && Date.now() - p.openedAt < 3000) {
-    return NextResponse.json({ ok: true })
+  // Honeypot (immer aktiv) und Ausfülldauer (elapsedMs, nur mit gültigem Wert;
+  // ein altes Zeitfeld aus noch offenen Tabs wird ignoriert) → HTTP 400 statt stiller
+  // Erfolgsmeldung, eine Logzeile ohne eingesandte Texte, nichts wird gesendet.
+  const suspicion = detectBotSuspicion({
+    firmaHidden: asString(p.firma_hidden).trim(),
+    websiteHidden: asString(p.website_hidden).trim(),
+    elapsedMs: p.elapsedMs,
+  })
+  if (suspicion) {
+    console.warn(
+      '[bot_suspect]',
+      JSON.stringify({ form: 'kontakt', cause: suspicion.cause, field: suspicion.field, elapsedMs: suspicion.elapsedMs }),
+    )
+    return NextResponse.json({ error: BOT_SUSPECT_MESSAGES[suspicion.cause] }, { status: 400 })
   }
 
   const anlass    = asString(p.anlass).trim()

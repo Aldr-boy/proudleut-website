@@ -456,7 +456,7 @@ test('submitAnfrage: Doppel-Submit (was_created=false) sendet keine Mails und ru
       datenschutz: true,
       firmaHidden: '',
       websiteHidden: '',
-      openedAt: Date.now() - 5000,
+      elapsedMs: 5000,
     },
     { ipHash: 'a'.repeat(64) },
     { client, getResendClient }
@@ -496,7 +496,7 @@ test('submitAnfrage: fail-closed Rate-Limit liefert temporarily_unavailable ohne
       datenschutz: true,
       firmaHidden: '',
       websiteHidden: '',
-      openedAt: Date.now() - 5000,
+      elapsedMs: 5000,
     },
     { ipHash: 'a'.repeat(64) },
     { client, getResendClient }
@@ -922,7 +922,7 @@ function threeBandsSubmission(overrides: Record<string, unknown> = {}) {
     datenschutz: true,
     firmaHidden: '',
     websiteHidden: '',
-    openedAt: Date.now() - 5000,
+    elapsedMs: 5000,
     ...overrides,
   }
 }
@@ -1150,7 +1150,7 @@ test('submitAnfrage: persistiert neue Bandanfragen mit BAND_TEMPLATE_VERSION und
       datenschutz: true,
       firmaHidden: '',
       websiteHidden: '',
-      openedAt: Date.now() - 5000,
+      elapsedMs: 5000,
     },
     { ipHash: 'a'.repeat(64) },
     { client, getResendClient }
@@ -1160,4 +1160,122 @@ test('submitAnfrage: persistiert neue Bandanfragen mit BAND_TEMPLATE_VERSION und
   const args = createCall?.args as { p_anfrage: Record<string, unknown>; p_bands: Record<string, unknown>[] }
   assert.equal(args.p_bands[0].template_version, BAND_TEMPLATE_VERSION)
   assert.equal(args.p_anfrage.confirmation_template_version, CONFIRMATION_TEMPLATE_VERSION)
+})
+
+// ── Bot-Verdacht: HTTP-400-Pfad statt stiller Erfolgsmeldung ─────────────
+
+// Client/Resend, die bei JEDEM Zugriff fehlschlagen -- beweist "kein Speichern,
+// keine Mail" fuer den Verdachtsfall (die Pruefung laeuft vor Rate-Limit/DB).
+function untouchableDeps() {
+  const touched: string[] = []
+  const client = {
+    from: () => { touched.push('from'); throw new Error('DB beruehrt') },
+    rpc: () => { touched.push('rpc'); throw new Error('RPC beruehrt') },
+  } as unknown as SupabaseClient
+  const getResendClient = () => { touched.push('resend'); throw new Error('Mail beruehrt') }
+  return { client, getResendClient: getResendClient as unknown as () => ResendEmailsClient, touched }
+}
+
+function captureWarn() {
+  const lines: unknown[][] = []
+  const original = console.warn
+  console.warn = (...args: unknown[]) => { lines.push(args) }
+  return { lines, restore: () => { console.warn = original } }
+}
+
+test('submitAnfrage: zu schnell -> bot_suspect, genau eine Logzeile, kein Speichern, keine Mail', async () => {
+  const deps = untouchableDeps()
+  const warn = captureWarn()
+  try {
+    const result = await submitAnfrage(threeBandsSubmission({ elapsedMs: 100 }), { ipHash: 'a'.repeat(64) }, deps)
+    assert.deepEqual(result, { kind: 'bot_suspect', suspicion: { cause: 'too_fast', field: null, elapsedMs: 100 } })
+  } finally {
+    warn.restore()
+  }
+  assert.deepEqual(deps.touched, [])
+  assert.equal(warn.lines.length, 1)
+  assert.equal(warn.lines[0][0], '[bot_suspect]')
+  assert.deepEqual(JSON.parse(warn.lines[0][1] as string), { form: 'anfrage', cause: 'too_fast', field: null, elapsedMs: 100 })
+})
+
+test('submitAnfrage: verstecktes Feld -> bot_suspect, eine Logzeile ohne eingesandte Texte', async () => {
+  const deps = untouchableDeps()
+  const warn = captureWarn()
+  try {
+    const result = await submitAnfrage(
+      threeBandsSubmission({ websiteHidden: 'http://geheim.example', nachricht: 'GEHEIMER-TEXT' }),
+      { ipHash: 'a'.repeat(64) },
+      deps
+    )
+    assert.deepEqual(result, { kind: 'bot_suspect', suspicion: { cause: 'honeypot', field: 'website_hidden', elapsedMs: 5000 } })
+  } finally {
+    warn.restore()
+  }
+  assert.deepEqual(deps.touched, [])
+  assert.equal(warn.lines.length, 1)
+  const logged = JSON.stringify(warn.lines)
+  assert.ok(!logged.includes('geheim') && !logged.includes('GEHEIMER'))
+})
+
+test('submitAnfrage: ungueltige oder als Text gesendete elapsedMs landen nicht im Log (null)', async () => {
+  for (const bad of ['100', 'abc', NaN, -5, Infinity, null, {}]) {
+    const deps = untouchableDeps()
+    const warn = captureWarn()
+    try {
+      const result = await submitAnfrage(
+        threeBandsSubmission({ elapsedMs: bad, firmaHidden: 'x' }),
+        { ipHash: 'a'.repeat(64) },
+        deps
+      )
+      assert.equal(result.kind, 'bot_suspect')
+    } finally {
+      warn.restore()
+    }
+    assert.deepEqual(JSON.parse(warn.lines[0][1] as string).elapsedMs, null)
+  }
+})
+
+test('submitAnfrage: alter Tab (nur openedAt, auch in der Zukunft) wird normal verarbeitet', async () => {
+  const { client } = buildEndToEndClient(THREE_BANDS)
+  const outcomes = new Map<string, { data: unknown; error: unknown }>(
+    THREE_BANDS.map((b) => [b.email, { data: { id: 'msg-' + b.slug }, error: null }])
+  )
+  const { resendClient } = buildOutcomeBasedResend(outcomes)
+  const submission = threeBandsSubmission({ openedAt: Date.now() + 3_600_000 }) as Record<string, unknown>
+  delete submission.elapsedMs
+  const result = await submitAnfrage(submission, { ipHash: 'a'.repeat(64) }, { client, getResendClient: () => resendClient })
+  assert.deepEqual(result, { kind: 'accepted' })
+})
+
+test('submitAnfrage: alter Tab mit verstecktem Feld wird abgelehnt', async () => {
+  const deps = untouchableDeps()
+  const warn = captureWarn()
+  try {
+    const submission = threeBandsSubmission({ openedAt: Date.now() + 3_600_000, firmaHidden: 'Spam' }) as Record<string, unknown>
+    delete submission.elapsedMs
+    const result = await submitAnfrage(submission, { ipHash: 'a'.repeat(64) }, deps)
+    assert.deepEqual(result, { kind: 'bot_suspect', suspicion: { cause: 'honeypot', field: 'firma_hidden', elapsedMs: null } })
+  } finally {
+    warn.restore()
+  }
+  assert.deepEqual(deps.touched, [])
+})
+
+test('submitAnfrage: Wiederholung -- erst zu schnell, derselbe Vorgang mit neuer Dauer wird verarbeitet', async () => {
+  const { client } = buildEndToEndClient(THREE_BANDS)
+  const outcomes = new Map<string, { data: unknown; error: unknown }>(
+    THREE_BANDS.map((b) => [b.email, { data: { id: 'msg-' + b.slug }, error: null }])
+  )
+  const { resendClient } = buildOutcomeBasedResend(outcomes)
+  const warn = captureWarn()
+  try {
+    const first = threeBandsSubmission({ elapsedMs: 200 })
+    const r1 = await submitAnfrage(first, { ipHash: 'a'.repeat(64) }, { client, getResendClient: () => resendClient })
+    assert.equal(r1.kind, 'bot_suspect')
+    const r2 = await submitAnfrage({ ...first, elapsedMs: 4500 }, { ipHash: 'a'.repeat(64) }, { client, getResendClient: () => resendClient })
+    assert.deepEqual(r2, { kind: 'accepted' })
+  } finally {
+    warn.restore()
+  }
+  assert.equal(warn.lines.length, 1)
 })

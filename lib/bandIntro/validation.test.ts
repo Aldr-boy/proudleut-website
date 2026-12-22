@@ -24,7 +24,7 @@ function validPayload(overrides: Record<string, unknown> = {}): Record<string, u
     datenschutz: true,
     firmaHidden: '',
     websiteHidden: '',
-    openedAt: Date.now() - 5000,
+    elapsedMs: 5000,
     ...overrides,
   }
 }
@@ -130,12 +130,12 @@ test('parseBandIntroSubmission: Telefon darf leer sein', () => {
 
 test('parseBandIntroSubmission: Honeypot befuellt -> bot, still abgelehnt', () => {
   const result = parseBandIntroSubmission(validPayload({ firmaHidden: 'Firma GmbH' }))
-  assert.deepEqual(result, { ok: false, reason: 'bot' })
+  assert.deepEqual(result, { ok: false, reason: 'bot', suspicion: { cause: 'honeypot', field: 'firma_hidden', elapsedMs: 5000 } })
 })
 
 test('parseBandIntroSubmission: Submit innerhalb der Mindestzeit -> bot, still abgelehnt', () => {
-  const result = parseBandIntroSubmission(validPayload({ openedAt: Date.now() }))
-  assert.deepEqual(result, { ok: false, reason: 'bot' })
+  const result = parseBandIntroSubmission(validPayload({ elapsedMs: 100 }))
+  assert.deepEqual(result, { ok: false, reason: 'bot', suspicion: { cause: 'too_fast', field: null, elapsedMs: 100 } })
 })
 
 test('parseBandIntroSubmission: Datenschutz-Zustimmung fehlt -> Fehler', () => {
@@ -145,7 +145,7 @@ test('parseBandIntroSubmission: Datenschutz-Zustimmung fehlt -> Fehler', () => {
 
 test('isLikelyBotSubmission: unauffaelliger Payload ist kein Bot', () => {
   assert.equal(
-    isLikelyBotSubmission({ firmaHidden: '', websiteHidden: '', openedAt: Date.now() - 5000 }),
+    isLikelyBotSubmission({ firmaHidden: '', websiteHidden: '', elapsedMs: 5000 }),
     false
   )
 })

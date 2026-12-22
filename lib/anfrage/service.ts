@@ -20,7 +20,7 @@ import type { ResendEmailsClient } from './mailSend.ts';
 import { evaluateRetryEligibility } from './staleness.ts';
 import { computeOverallStatus } from './status.ts';
 import { ANFRAGE_SENDER_EMAIL, BAND_TEMPLATE_VERSION, CONFIRMATION_TEMPLATE_VERSION, CURRENT_DATENSCHUTZ_VERSION } from './constants.ts';
-import type { MailSendOutcome, SubmitAnfrageResult } from './types.ts';
+import type { BotSuspicion, MailSendOutcome, SubmitAnfrageResult } from './types.ts';
 
 // Gemeinsame Abhaengigkeiten fuer alle exportierten Funktionen dieser Datei.
 // Client und Resend-Client-Fabrik werden bewusst als Pflichtparameter
@@ -443,6 +443,15 @@ async function sendAllBandMailsAndConfirmation(
 
 export type SubmitAnfrageContext = { ipHash: string };
 
+// Eine Logzeile pro Verdachtsfall. Nur feste Werte aus dem Code bzw. eine
+// gueltige Zahl -- keine eingesandten Texte.
+function logBotSuspect(suspicion: BotSuspicion): void {
+  console.warn(
+    '[bot_suspect]',
+    JSON.stringify({ form: 'anfrage', cause: suspicion.cause, field: suspicion.field, elapsedMs: suspicion.elapsedMs })
+  );
+}
+
 // Orchestriert den vollstaendigen nativen Anfrageablauf: validieren ->
 // Rate-Limit (fail-closed bei technischem Fehler) -> Bands aufloesen ->
 // Mailinhalte rendern + Provider-Idempotency-Keys festlegen -> atomar
@@ -457,7 +466,10 @@ export async function submitAnfrage(
 ): Promise<SubmitAnfrageResult> {
   const parsed = parseAnfrageSubmission(rawBody);
   if (!parsed.ok) {
-    if (parsed.reason === 'bot') return { kind: 'bot_silent' };
+    if (parsed.reason === 'bot') {
+      logBotSuspect(parsed.suspicion);
+      return { kind: 'bot_suspect', suspicion: parsed.suspicion };
+    }
     return { kind: 'validation_error', message: parsed.message };
   }
   const input = parsed.data;

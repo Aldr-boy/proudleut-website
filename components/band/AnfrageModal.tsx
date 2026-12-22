@@ -152,7 +152,7 @@ export function AnfrageModal({ bands, isOpen, onClose, onSuccess, allowBandRemov
     const dialog = dialogRef.current;
     if (!dialog) return;
     if (isOpen) {
-      openedAtRef.current = Date.now();
+      openedAtRef.current = performance.now();
       if (!idempotencyKeyRef.current) idempotencyKeyRef.current = generateIdempotencyKey();
       if (!dialog.open) dialog.showModal();
     } else {
@@ -208,7 +208,10 @@ export function AnfrageModal({ bands, isOpen, onClose, onSuccess, allowBandRemov
 
     // 3-Sekunden-Check im Frontend: schützt echte Nutzer vor versehentlichem Doppelklick
     // und hält automatisierte Submissions ab. Die API prüft serverseitig nochmal (Bot-Täuschung).
-    if (Date.now() - openedAtRef.current < 3000) {
+    // Dauer per performance.now() (unabhaengig von der Geraeteuhr), bei jedem
+    // Absenden neu berechnet.
+    const elapsedMs = performance.now() - openedAtRef.current;
+    if (elapsedMs < 3000) {
       setSubmitError('Einen kleinen Moment noch – dann kannst du die Anfrage absenden.');
       return;
     }
@@ -237,7 +240,7 @@ export function AnfrageModal({ bands, isOpen, onClose, onSuccess, allowBandRemov
           firmaHidden,
           websiteHidden,
           datenschutz: form.datenschutz,
-          openedAt: openedAtRef.current,
+          elapsedMs,
         }),
       });
 

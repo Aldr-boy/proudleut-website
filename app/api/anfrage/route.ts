@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { extractClientIp } from '@/lib/anfrage/clientIp';
 import { hashClientIp } from '@/lib/anfrage/rateLimit';
 import { submitAnfrage } from '@/lib/anfrage/service';
+import { BOT_SUSPECT_MESSAGES } from '@/lib/anfrage/validation';
 import { createAdminClient } from '@/lib/supabase/server';
 import { getResendClient } from '@/lib/resend/client';
 
@@ -43,10 +44,10 @@ export async function POST(req: NextRequest) {
   );
 
   switch (result.kind) {
-    case 'bot_silent':
-      // Stille 200-Antwort, damit Bots die Anfrage faelschlich fuer
-      // erfolgreich halten (bestehendes, uebernommenes Verhalten).
-      return NextResponse.json({ ok: true });
+    case 'bot_suspect':
+      // Keine stille Erfolgsmeldung mehr: HTTP 400, nichts gespeichert, keine
+      // Mail. Die Logzeile schreibt der Service.
+      return NextResponse.json({ error: BOT_SUSPECT_MESSAGES[result.suspicion.cause] }, { status: 400 });
 
     case 'accepted':
       // Neutrale Formulierung: suggeriert weder einen vollstaendigen

@@ -7,7 +7,11 @@ import {
   isValidIdempotencyKey,
   isLikelyBotSubmission,
   hasCrlf,
+  parseElapsedMs,
+  detectBotSuspicion,
+  BOT_SUSPECT_MESSAGES,
 } from './validation.ts'
+import { readFileSync } from 'node:fs'
 
 function validBase(overrides: Record<string, unknown> = {}) {
   return {
@@ -27,7 +31,7 @@ function validBase(overrides: Record<string, unknown> = {}) {
     datenschutz: true,
     firmaHidden: '',
     websiteHidden: '',
-    openedAt: Date.now() - 5000,
+    elapsedMs: 5000,
     ...overrides,
   }
 }
@@ -102,19 +106,19 @@ test('isValidIdempotencyKey: ungueltige Zeichen werden abgelehnt', () => {
 // ── Bot-Erkennung (Honeypot / Timing) ────────────────────────────────────
 
 test('isLikelyBotSubmission: befuellter Honeypot firmaHidden', () => {
-  assert.equal(isLikelyBotSubmission({ firmaHidden: 'Spam GmbH', websiteHidden: '', openedAt: Date.now() - 5000 }), true)
+  assert.equal(isLikelyBotSubmission({ firmaHidden: 'Spam GmbH', websiteHidden: '', elapsedMs: 5000 }), true)
 })
 
 test('isLikelyBotSubmission: befuellter Honeypot websiteHidden', () => {
-  assert.equal(isLikelyBotSubmission({ firmaHidden: '', websiteHidden: 'http://spam.example', openedAt: Date.now() - 5000 }), true)
+  assert.equal(isLikelyBotSubmission({ firmaHidden: '', websiteHidden: 'http://spam.example', elapsedMs: 5000 }), true)
 })
 
 test('isLikelyBotSubmission: zu schneller Submit (< 3s)', () => {
-  assert.equal(isLikelyBotSubmission({ firmaHidden: '', websiteHidden: '', openedAt: Date.now() - 500 }), true)
+  assert.equal(isLikelyBotSubmission({ firmaHidden: '', websiteHidden: '', elapsedMs: 500 }), true)
 })
 
 test('isLikelyBotSubmission: legitimer, langsamer Submit ohne Honeypot', () => {
-  assert.equal(isLikelyBotSubmission({ firmaHidden: '', websiteHidden: '', openedAt: Date.now() - 5000 }), false)
+  assert.equal(isLikelyBotSubmission({ firmaHidden: '', websiteHidden: '', elapsedMs: 5000 }), false)
 })
 
 // ── parseAnfrageSubmission: End-to-End der reinen Validierung ───────────
@@ -128,7 +132,7 @@ test('parseAnfrageSubmission: gueltiger Payload wird akzeptiert', () => {
   }
 })
 
-test('parseAnfrageSubmission: Bot-Fall liefert reason=bot (fuer stille 200-Antwort)', () => {
+test('parseAnfrageSubmission: Bot-Fall liefert reason=bot (HTTP 400, keine stille Erfolgsmeldung)', () => {
   const result = parseAnfrageSubmission(validBase({ firmaHidden: 'Spam' }))
   assert.equal(result.ok, false)
   if (!result.ok) assert.equal(result.reason, 'bot')
@@ -178,4 +182,63 @@ test('parseAnfrageSubmission: leere optionale Felder werden zu null normalisiert
     assert.equal(result.data.telefon, null)
     assert.equal(result.data.anlass, null)
   }
+})
+
+// ── elapsedMs: nur eine endliche Zahl ab 0 ist gueltig ───────────────────
+
+test('parseElapsedMs: gueltig nur endliche Zahl >= 0', () => {
+  assert.equal(parseElapsedMs(0), 0)
+  assert.equal(parseElapsedMs(4321.5), 4321.5)
+  for (const bad of ['100', 'abc', NaN, -1, Infinity, -Infinity, null, undefined, {}, [], true]) {
+    assert.equal(parseElapsedMs(bad), null)
+  }
+})
+
+test('detectBotSuspicion: Honeypot immer aktiv, Zeitpruefung nur mit gueltigem elapsedMs', () => {
+  assert.deepEqual(detectBotSuspicion({ firmaHidden: 'x', websiteHidden: '', elapsedMs: undefined }), { cause: 'honeypot', field: 'firma_hidden', elapsedMs: null })
+  assert.deepEqual(detectBotSuspicion({ firmaHidden: '', websiteHidden: 'x', elapsedMs: 9000 }), { cause: 'honeypot', field: 'website_hidden', elapsedMs: 9000 })
+  assert.deepEqual(detectBotSuspicion({ firmaHidden: '', websiteHidden: '', elapsedMs: 2999 }), { cause: 'too_fast', field: null, elapsedMs: 2999 })
+  assert.equal(detectBotSuspicion({ firmaHidden: '', websiteHidden: '', elapsedMs: 3000 }), null)
+  for (const bad of [undefined, null, '100', NaN, -5]) {
+    assert.equal(detectBotSuspicion({ firmaHidden: '', websiteHidden: '', elapsedMs: bad }), null)
+  }
+})
+
+test('parseAnfrageSubmission: alter Tab (nur openedAt, auch in der Zukunft) wird normal verarbeitet', () => {
+  const body = validBase({ openedAt: Date.now() + 3_600_000 }) as Record<string, unknown>
+  delete body.elapsedMs
+  assert.equal(parseAnfrageSubmission(body).ok, true)
+})
+
+test('parseAnfrageSubmission: zu schnell liefert Verdachtsfall mit Dauer', () => {
+  const result = parseAnfrageSubmission(validBase({ elapsedMs: 200 }))
+  assert.deepEqual(result, { ok: false, reason: 'bot', suspicion: { cause: 'too_fast', field: null, elapsedMs: 200 } })
+})
+
+test('BOT_SUSPECT_MESSAGES: feste Texte', () => {
+  assert.equal(BOT_SUSPECT_MESSAGES.too_fast, 'Einen kleinen Moment noch, dann kannst du es erneut absenden.')
+  assert.equal(
+    BOT_SUSPECT_MESSAGES.honeypot,
+    'Das Formular konnte nicht gesendet werden. Bitte versuche es noch einmal oder schreib direkt an alexander@proudleut.com.'
+  )
+})
+
+// ── Kontaktformular: Strukturtest (Route ohne Service, daher Quelltext) ──
+
+test('Kontakt: Route nutzt elapsedMs/Verdachtsantwort 400 mit Logzeile, kein stilles ok mehr', () => {
+  const route = readFileSync(new URL('../../app/api/kontakt/route.ts', import.meta.url), 'utf8')
+  assert.match(route, /detectBotSuspicion\(/)
+  assert.match(route, /elapsedMs: p\.elapsedMs/)
+  assert.match(route, /\[bot_suspect\]/)
+  assert.match(route, /form: 'kontakt'/)
+  assert.match(route, /BOT_SUSPECT_MESSAGES\[suspicion\.cause\][^\n]*status: 400/)
+  assert.doesNotMatch(route, /openedAt/)
+})
+
+test('Kontakt: Formular misst per performance.now(), sperrt unter 3 s und sendet elapsedMs', () => {
+  const form = readFileSync(new URL('../../components/kontakt/KontaktFormular.tsx', import.meta.url), 'utf8')
+  assert.match(form, /performance\.now\(\)/)
+  assert.match(form, /elapsedMs < 3000/)
+  assert.match(form, /\n\s+elapsedMs,\r?\n/)
+  assert.doesNotMatch(form, /Date\.now\(\)/)
 })

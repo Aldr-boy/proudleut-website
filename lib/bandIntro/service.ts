@@ -17,7 +17,7 @@ import {
   BAND_INTRO_SENDER_EMAIL,
   getBandIntroNotifyEmail,
 } from './constants.ts';
-import type { SubmitBandIntroResult } from './types.ts';
+import type { BotSuspicion, SubmitBandIntroResult } from './types.ts';
 
 // Gleiches Dependency-Injection-Muster wie lib/anfrage/service.ts: Client und
 // Resend-Client-Fabrik werden als Pflichtparameter uebergeben, damit diese
@@ -30,6 +30,15 @@ export type BandIntroServiceDeps = {
 };
 
 export type SubmitBandIntroContext = { ipHash: string };
+
+// Eine Logzeile pro Verdachtsfall. Nur feste Werte aus dem Code bzw. eine
+// gueltige Zahl -- keine eingesandten Texte.
+function logBotSuspect(suspicion: BotSuspicion): void {
+  console.warn(
+    '[bot_suspect]',
+    JSON.stringify({ form: 'band_intro', cause: suspicion.cause, field: suspicion.field, elapsedMs: suspicion.elapsedMs })
+  );
+}
 
 const UNIQUE_VIOLATION = '23505';
 
@@ -49,7 +58,10 @@ export async function submitBandIntro(
 ): Promise<SubmitBandIntroResult> {
   const parsed = parseBandIntroSubmission(rawBody);
   if (!parsed.ok) {
-    if (parsed.reason === 'bot') return { kind: 'bot_silent' };
+    if (parsed.reason === 'bot') {
+      logBotSuspect(parsed.suspicion);
+      return { kind: 'bot_suspect', suspicion: parsed.suspicion };
+    }
     return { kind: 'validation_error', message: parsed.message };
   }
   const input = parsed.data;

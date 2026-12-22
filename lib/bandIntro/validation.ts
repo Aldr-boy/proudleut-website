@@ -1,5 +1,5 @@
 import { MAX_ADDITIONAL_LINKS, MAX_LENGTHS } from './constants.ts';
-import type { BandIntroSubmissionPayload, ParseResult } from './types.ts';
+import type { BandIntroSubmissionPayload, BotSuspicion, ParseResult } from './types.ts';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const URL_REGEX = /^https?:\/\/\S+$/i;
@@ -67,13 +67,37 @@ export function normalizeAdditionalLinks(
 }
 
 // Bot-Erkennung: identisches Muster wie lib/anfrage/validation.ts --
-// Honeypot befuellt ODER Submit innerhalb der Mindestzeit.
+// Honeypot befuellt ODER Ausfuelldauer unter der Mindestzeit (HTTP 400, Logzeile).
+// Antworttexte bei Verdacht (HTTP 400, kein Speichern, kein Versand).
+export const BOT_SUSPECT_MESSAGES: Record<BotSuspicion['cause'], string> = {
+  too_fast: 'Einen kleinen Moment noch, dann kannst du es erneut absenden.',
+  honeypot:
+    'Das Formular konnte nicht gesendet werden. Bitte versuche es noch einmal oder schreib direkt an alexander@proudleut.com.',
+};
+
+// Ausfuelldauer vom Browser (performance.now()-Differenz, daher unabhaengig
+// von der Geraeteuhr). Gueltig ist nur eine endliche Zahl ab 0.
+export function parseElapsedMs(v: unknown): number | null {
+  return typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : null;
+}
+
+// Verstecktes Feld: immer aktiv. Zeitpruefung nur mit gueltigem elapsedMs.
+export function detectBotSuspicion(payload: {
+  firmaHidden: string;
+  websiteHidden: string;
+  elapsedMs: unknown;
+}): BotSuspicion | null {
+  const elapsedMs = parseElapsedMs(payload.elapsedMs);
+  if (payload.firmaHidden) return { cause: 'honeypot', field: 'firma_hidden', elapsedMs };
+  if (payload.websiteHidden) return { cause: 'honeypot', field: 'website_hidden', elapsedMs };
+  if (elapsedMs !== null && elapsedMs < MIN_SUBMIT_TIME_MS) return { cause: 'too_fast', field: null, elapsedMs };
+  return null;
+}
+
 export function isLikelyBotSubmission(
-  payload: Pick<BandIntroSubmissionPayload, 'firmaHidden' | 'websiteHidden' | 'openedAt'>
+  payload: Pick<BandIntroSubmissionPayload, 'firmaHidden' | 'websiteHidden' | 'elapsedMs'>
 ): boolean {
-  if (payload.firmaHidden || payload.websiteHidden) return true;
-  if (typeof payload.openedAt === 'number' && Date.now() - payload.openedAt < MIN_SUBMIT_TIME_MS) return true;
-  return false;
+  return detectBotSuspicion(payload) !== null;
 }
 
 // Parst und validiert den vollstaendigen Bandvorstellungs-Payload. Reine
@@ -87,10 +111,10 @@ export function parseBandIntroSubmission(raw: unknown): ParseResult {
 
   const firmaHidden = trimOrEmpty(body.firmaHidden ?? body.firma_hidden);
   const websiteHidden = trimOrEmpty(body.websiteHidden ?? body.website_hidden);
-  const openedAt = typeof body.openedAt === 'number' ? body.openedAt : NaN;
-
-  if (isLikelyBotSubmission({ firmaHidden, websiteHidden, openedAt })) {
-    return { ok: false, reason: 'bot' };
+  // Ein noch gesendetes openedAt (alter Tab) wird ignoriert.
+  const suspicion = detectBotSuspicion({ firmaHidden, websiteHidden, elapsedMs: body.elapsedMs });
+  if (suspicion) {
+    return { ok: false, reason: 'bot', suspicion };
   }
 
   const idempotencyKey = trimOrEmpty(body.idempotencyKey);
