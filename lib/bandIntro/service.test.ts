@@ -21,9 +21,16 @@ function validSubmission(overrides: Record<string, unknown> = {}): Record<string
     datenschutz: true,
     firmaHidden: '',
     websiteHidden: '',
-    openedAt: Date.now() - 5000,
+    elapsedMs: 5000,
     ...overrides,
   }
+}
+
+function captureWarn() {
+  const lines: unknown[][] = []
+  const original = console.warn
+  console.warn = (...args: unknown[]) => { lines.push(args) }
+  return { lines, restore: () => { console.warn = original } }
 }
 
 function withEnv(vars: Record<string, string | undefined>, fn: () => Promise<void>): Promise<void> {
@@ -93,17 +100,23 @@ function buildRecordingResend(behavior: (to: string) => { data: unknown; error: 
   return { resendClient, sendCalls }
 }
 
-test('submitBandIntro: Bot (Honeypot) wird still abgelehnt, keine DB-/Mail-Aufrufe', async () => {
+test('submitBandIntro: Bot (Honeypot) wird abgelehnt (bot_suspect), keine DB-/Mail-Aufrufe', async () => {
   const { client, events } = buildRecordingClient()
   const { resendClient, sendCalls } = buildRecordingResend(() => ({ data: { id: 'x' }, error: null }))
 
-  const result = await submitBandIntro(
-    validSubmission({ firmaHidden: 'Firma GmbH' }),
-    { ipHash: 'a'.repeat(64) },
-    { client, getResendClient: () => resendClient }
-  )
+  const warn = captureWarn()
+  let result
+  try {
+    result = await submitBandIntro(
+      validSubmission({ firmaHidden: 'Firma GmbH' }),
+      { ipHash: 'a'.repeat(64) },
+      { client, getResendClient: () => resendClient }
+    )
+  } finally {
+    warn.restore()
+  }
 
-  assert.deepEqual(result, { kind: 'bot_silent' })
+  assert.deepEqual(result, { kind: 'bot_suspect', suspicion: { cause: 'honeypot', field: 'firma_hidden', elapsedMs: 5000 } })
   assert.equal(events.length, 0)
   assert.equal(sendCalls.length, 0)
 })
@@ -374,3 +387,72 @@ test('submitBandIntro: Bandmail erfolgreich -> interne Xandi-Mail enthaelt KEINE
     assert.ok(!/achtung/i.test(internalCall!.bodyText))
   }))
 
+
+// ── Bot-Verdacht: HTTP-400-Pfad statt stiller Erfolgsmeldung ─────────────
+
+test('submitBandIntro: zu schnell -> bot_suspect, genau eine Logzeile, keine DB-/Mail-Aufrufe', async () => {
+  const { client, events } = buildRecordingClient()
+  const { resendClient, sendCalls } = buildRecordingResend(() => ({ data: { id: 'x' }, error: null }))
+  const warn = captureWarn()
+  try {
+    const result = await submitBandIntro(
+      validSubmission({ elapsedMs: 100 }),
+      { ipHash: 'a'.repeat(64) },
+      { client, getResendClient: () => resendClient }
+    )
+    assert.deepEqual(result, { kind: 'bot_suspect', suspicion: { cause: 'too_fast', field: null, elapsedMs: 100 } })
+  } finally {
+    warn.restore()
+  }
+  assert.equal(events.length, 0)
+  assert.equal(sendCalls.length, 0)
+  assert.equal(warn.lines.length, 1)
+  assert.deepEqual(JSON.parse(warn.lines[0][1] as string), { form: 'band_intro', cause: 'too_fast', field: null, elapsedMs: 100 })
+})
+
+test('submitBandIntro: verstecktes Feld / ungueltige elapsedMs -> Logzeile ohne eingesandte Texte, elapsedMs null', async () => {
+  const { client, events } = buildRecordingClient()
+  const { resendClient, sendCalls } = buildRecordingResend(() => ({ data: { id: 'x' }, error: null }))
+  const warn = captureWarn()
+  try {
+    const result = await submitBandIntro(
+      validSubmission({ websiteHidden: 'http://geheim.example', elapsedMs: '100' }),
+      { ipHash: 'a'.repeat(64) },
+      { client, getResendClient: () => resendClient }
+    )
+    assert.deepEqual(result, { kind: 'bot_suspect', suspicion: { cause: 'honeypot', field: 'website_hidden', elapsedMs: null } })
+  } finally {
+    warn.restore()
+  }
+  assert.equal(events.length, 0)
+  assert.equal(sendCalls.length, 0)
+  assert.equal(warn.lines.length, 1)
+  assert.ok(!JSON.stringify(warn.lines).includes('geheim'))
+})
+
+test('submitBandIntro: alter Tab (nur openedAt in der Zukunft) wird normal verarbeitet', () =>
+  withEnv({ BAND_INTRO_NOTIFY_EMAIL: 'xandi@proudleut.com' }, async () => {
+  const { client, events } = buildRecordingClient()
+  const { resendClient } = buildRecordingResend(() => ({ data: { id: 'x' }, error: null }))
+  const submission = validSubmission({ openedAt: Date.now() + 3_600_000 })
+  delete submission.elapsedMs
+  const result = await submitBandIntro(submission, { ipHash: 'a'.repeat(64) }, { client, getResendClient: () => resendClient })
+  assert.equal(result.kind, 'accepted')
+  assert.ok(events.some((e) => e.startsWith('insert:')))
+  }))
+
+test('submitBandIntro: Wiederholung -- erst zu schnell, dann neue Dauer ueber 3 s wird verarbeitet', () =>
+  withEnv({ BAND_INTRO_NOTIFY_EMAIL: 'xandi@proudleut.com' }, async () => {
+  const { client } = buildRecordingClient()
+  const { resendClient } = buildRecordingResend(() => ({ data: { id: 'x' }, error: null }))
+  const warn = captureWarn()
+  try {
+    const first = validSubmission({ elapsedMs: 300 })
+    const r1 = await submitBandIntro(first, { ipHash: 'a'.repeat(64) }, { client, getResendClient: () => resendClient })
+    assert.equal(r1.kind, 'bot_suspect')
+    const r2 = await submitBandIntro({ ...first, elapsedMs: 4000 }, { ipHash: 'a'.repeat(64) }, { client, getResendClient: () => resendClient })
+    assert.equal(r2.kind, 'accepted')
+  } finally {
+    warn.restore()
+  }
+  }))

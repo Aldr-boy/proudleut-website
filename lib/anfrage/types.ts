@@ -16,7 +16,7 @@ export type AnfrageSubmissionPayload = {
   datenschutz: boolean;
   firmaHidden: string;
   websiteHidden: string;
-  openedAt: number;
+  elapsedMs: number | null;
 };
 
 export type NormalizedAnfrageInput = {
@@ -36,11 +36,19 @@ export type NormalizedAnfrageInput = {
   telefon: string | null;
 };
 
+// Verdachtsfall der Bot-Erkennung. Nur feste Werte bzw. eine gueltige Zahl --
+// niemals eingesandte Texte (geht so ins Log).
+export type BotSuspicion = {
+  cause: 'honeypot' | 'too_fast';
+  field: 'firma_hidden' | 'website_hidden' | null;
+  elapsedMs: number | null;
+};
+
 export type ParseFailureReason = 'bot' | 'validation';
 
 export type ParseResult =
   | { ok: true; data: NormalizedAnfrageInput }
-  | { ok: false; reason: 'bot' }
+  | { ok: false; reason: 'bot'; suspicion: BotSuspicion }
   | { ok: false; reason: 'validation'; message: string };
 
 export type ResolvedBand = {
@@ -59,7 +67,7 @@ export type AnfrageStatus = 'eingegangen' | 'teilweise_versendet' | 'versendet' 
 
 export type SubmitAnfrageResult =
   | { kind: 'accepted' }
-  | { kind: 'bot_silent' }
+  | { kind: 'bot_suspect'; suspicion: BotSuspicion }
   | { kind: 'validation_error'; message: string }
   | { kind: 'rate_limited'; retryAfterSeconds: number }
   // Rate-Limit-Pruefung selbst technisch fehlgeschlagen (RPC/Tabelle fehlt,

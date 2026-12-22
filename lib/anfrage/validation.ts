@@ -1,5 +1,5 @@
 import { MAX_BANDS_PER_ANFRAGE, MAX_LENGTHS } from './constants.ts';
-import type { AnfrageSubmissionPayload, ParseResult } from './types.ts';
+import type { AnfrageSubmissionPayload, BotSuspicion, ParseResult } from './types.ts';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const SLUG_REGEX = /^[a-z0-9-]+$/;
@@ -64,13 +64,39 @@ export function validateBandSlugs(raw: unknown): { ok: true; slugs: string[] } |
   return { ok: true, slugs };
 }
 
-// Bot-Erkennung: Honeypot befuellt ODER Submit innerhalb der
-// Mindestzeit. Beides fuehrt im Aufrufer zu einer stillen 200-Antwort,
-// damit Bots die Anfrage faelschlich fuer erfolgreich halten.
-export function isLikelyBotSubmission(payload: Pick<AnfrageSubmissionPayload, 'firmaHidden' | 'websiteHidden' | 'openedAt'>): boolean {
-  if (payload.firmaHidden || payload.websiteHidden) return true;
-  if (typeof payload.openedAt === 'number' && Date.now() - payload.openedAt < MIN_SUBMIT_TIME_MS) return true;
-  return false;
+// Bot-Erkennung: Honeypot befuellt ODER Ausfuelldauer unter der Mindestzeit.
+// Beides fuehrt im Aufrufer zu HTTP 400 (kein Speichern, kein Versand) und
+// einer Logzeile -- keine stille Erfolgsmeldung mehr.
+// Antworttexte bei Verdacht (HTTP 400, kein Speichern, kein Versand).
+export const BOT_SUSPECT_MESSAGES: Record<BotSuspicion['cause'], string> = {
+  too_fast: 'Einen kleinen Moment noch, dann kannst du es erneut absenden.',
+  honeypot:
+    'Das Formular konnte nicht gesendet werden. Bitte versuche es noch einmal oder schreib direkt an alexander@proudleut.com.',
+};
+
+// Ausfuelldauer vom Browser (performance.now()-Differenz, daher unabhaengig
+// von der Geraeteuhr). Gueltig ist nur eine endliche Zahl ab 0.
+export function parseElapsedMs(v: unknown): number | null {
+  return typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : null;
+}
+
+// Verstecktes Feld: immer aktiv. Zeitpruefung nur mit gueltigem elapsedMs.
+export function detectBotSuspicion(payload: {
+  firmaHidden: string;
+  websiteHidden: string;
+  elapsedMs: unknown;
+}): BotSuspicion | null {
+  const elapsedMs = parseElapsedMs(payload.elapsedMs);
+  if (payload.firmaHidden) return { cause: 'honeypot', field: 'firma_hidden', elapsedMs };
+  if (payload.websiteHidden) return { cause: 'honeypot', field: 'website_hidden', elapsedMs };
+  if (elapsedMs !== null && elapsedMs < MIN_SUBMIT_TIME_MS) return { cause: 'too_fast', field: null, elapsedMs };
+  return null;
+}
+
+export function isLikelyBotSubmission(
+  payload: Pick<AnfrageSubmissionPayload, 'firmaHidden' | 'websiteHidden' | 'elapsedMs'>
+): boolean {
+  return detectBotSuspicion(payload) !== null;
 }
 
 // Parst und validiert den vollstaendigen Anfrage-Payload aus dem
@@ -84,10 +110,10 @@ export function parseAnfrageSubmission(raw: unknown): ParseResult {
 
   const firmaHidden = trimOrEmpty(body.firmaHidden ?? body.firma_hidden);
   const websiteHidden = trimOrEmpty(body.websiteHidden ?? body.website_hidden);
-  const openedAt = typeof body.openedAt === 'number' ? body.openedAt : NaN;
-
-  if (isLikelyBotSubmission({ firmaHidden, websiteHidden, openedAt })) {
-    return { ok: false, reason: 'bot' };
+  // Ein noch gesendetes openedAt (alter Tab) wird ignoriert.
+  const suspicion = detectBotSuspicion({ firmaHidden, websiteHidden, elapsedMs: body.elapsedMs });
+  if (suspicion) {
+    return { ok: false, reason: 'bot', suspicion };
   }
 
   const idempotencyKey = trimOrEmpty(body.idempotencyKey);

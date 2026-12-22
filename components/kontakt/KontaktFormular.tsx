@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useRef, FormEvent } from 'react'
+import { useState, useRef, useEffect, FormEvent } from 'react'
 import Link from 'next/link'
 import { Button } from '@/components/ui/Button'
 
@@ -31,7 +31,11 @@ export default function KontaktFormular() {
   const [anlass, setAnlass] = useState('')
   const [status, setStatus] = useState<Status>('idle')
   const [errorMsg, setErrorMsg] = useState('')
-  const [openedAt] = useState(() => Date.now())
+  // Dauer seit dem Laden per performance.now() (unabhängig von der Geräteuhr).
+  const openedAtRef = useRef(0)
+  useEffect(() => {
+    openedAtRef.current = performance.now()
+  }, [])
   const anlassRef = useRef<HTMLSelectElement>(null)
 
   function scrollToForm(anlassValue: string) {
@@ -45,6 +49,13 @@ export default function KontaktFormular() {
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
     if (status === 'submitting') return
+    // 3-Sekunden-Sperre wie bei den anderen Formularen; Eingaben bleiben erhalten.
+    const elapsedMs = performance.now() - openedAtRef.current
+    if (elapsedMs < 3000) {
+      setStatus('error')
+      setErrorMsg('Einen kleinen Moment noch, dann kannst du es erneut absenden.')
+      return
+    }
     setStatus('submitting')
     setErrorMsg('')
 
@@ -61,7 +72,7 @@ export default function KontaktFormular() {
       datenschutz: data.get('datenschutz') === 'on',
       firma_hidden: str('firma_hidden'),
       website_hidden: str('website_hidden'),
-      openedAt,
+      elapsedMs,
     }
 
     try {

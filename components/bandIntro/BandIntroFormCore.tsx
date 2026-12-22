@@ -90,7 +90,7 @@ export function BandIntroFormCore({ onSuccess }: Props) {
   const openedAtRef = useRef<number>(0);
   const idempotencyKeyRef = useRef<string>('');
   useEffect(() => {
-    openedAtRef.current = Date.now();
+    openedAtRef.current = performance.now();
     idempotencyKeyRef.current = generateIdempotencyKey();
   }, []);
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
@@ -132,7 +132,10 @@ export function BandIntroFormCore({ onSuccess }: Props) {
     }
     setDatenschutzError('');
 
-    if (Date.now() - openedAtRef.current < 3000) {
+    // Dauer per performance.now() (unabhaengig von der Geraeteuhr), bei jedem
+    // Absenden neu berechnet.
+    const elapsedMs = performance.now() - openedAtRef.current;
+    if (elapsedMs < 3000) {
       setSubmitError('Einen kleinen Moment noch – dann kannst du eure Band vorstellen.');
       return;
     }
@@ -158,7 +161,7 @@ export function BandIntroFormCore({ onSuccess }: Props) {
           datenschutz: form.datenschutz,
           firmaHidden,
           websiteHidden,
-          openedAt: openedAtRef.current,
+          elapsedMs,
         }),
       });
 
