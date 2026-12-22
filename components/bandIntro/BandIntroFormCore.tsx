@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { BAND_INTRO_SENT, trackBandIntroEvent } from '@/lib/analytics/bandIntroEvents';
 
 type Props = {
   // Wird unmittelbar nach bestaetigtem Speichern aufgerufen (bevor/waehrend
@@ -169,6 +170,9 @@ export function BandIntroFormCore({ onSuccess }: Props) {
       }
 
       const data = (await res.json().catch(() => ({}))) as { confirmationMailSent?: boolean };
+      // Fathom nur bei echter Annahme: die stille Bot-Antwort {ok:true} traegt
+      // kein confirmationMailSent (true und false sind beide echte Annahmen).
+      if (typeof data.confirmationMailSent === 'boolean') trackBandIntroEvent(BAND_INTRO_SENT);
       idempotencyKeyRef.current = generateIdempotencyKey();
       setConfirmationMailSent(!!data.confirmationMailSent);
       setSubmitStatus('success');

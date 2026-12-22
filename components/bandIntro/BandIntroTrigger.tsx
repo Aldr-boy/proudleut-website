@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/Button';
 import { BandIntroModal } from './BandIntroModal';
+import { BAND_INTRO_STARTED, trackBandIntroEvent } from '@/lib/analytics/bandIntroEvents';
 
 type Props = {
   className: string;
@@ -23,11 +24,22 @@ export function BandIntroTrigger({ className, children }: Props) {
 
   return (
     <>
-      <Button onClick={() => setModalOpen(true)} className={`hidden md:inline-flex ${className}`}>
+      <Button
+        onClick={() => {
+          trackBandIntroEvent(BAND_INTRO_STARTED);
+          setModalOpen(true);
+        }}
+        className={`hidden md:inline-flex ${className}`}
+      >
         {children}
       </Button>
 
-      <Button href="/fuer-bands/band-vorstellen" className={`md:hidden inline-flex ${className}`}>
+      {/* Zaehlung im Klick-Handler, vor der Navigation (clientseitig, kein Reload). */}
+      <Button
+        href="/fuer-bands/band-vorstellen"
+        onClick={() => trackBandIntroEvent(BAND_INTRO_STARTED)}
+        className={`md:hidden inline-flex ${className}`}
+      >
         {children}
       </Button>
 
