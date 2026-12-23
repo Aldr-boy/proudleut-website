@@ -55,9 +55,20 @@ test('Suche bleibt auf Mobil immer sichtbar (nicht hinter dem Filter-Zugang vers
   assert.ok(!desktopSegment.includes('mobileFiltersOpen'), 'Desktop-Such-Instanz darf nicht Teil der mobilen Einklapplogik sein')
 })
 
-test('Nulltreffer-Zustand verlinkt einen bestehenden Kontaktweg (/kontakt), keine neue Seite', () => {
-  assert.match(source, /href="\/kontakt"/)
-  assert.match(source, /Schreib uns kurz/)
+test('Nulltreffer-Zustand bindet BandSearchHelp unter der Meldung ein, Button fuehrt zu /kontakt#formular-anker', () => {
+  const zeroStart = source.indexOf('displayed.length === 0 ? (')
+  const zeroEnd = source.indexOf(') : (', zeroStart)
+  assert.ok(zeroStart >= 0 && zeroEnd > zeroStart, 'Nulltreffer-Zweig nicht gefunden')
+  const zeroBranch = source.slice(zeroStart, zeroEnd)
+  const messageIdx = zeroBranch.indexOf('{emptyMessage}')
+  const helpIdx = zeroBranch.indexOf('<BandSearchHelp')
+  assert.ok(messageIdx >= 0, 'bestehende Meldung fehlt')
+  assert.ok(helpIdx > messageIdx, 'BandSearchHelp muss unter der bestehenden Meldung stehen')
+  assert.ok(!/Schreib uns kurz/.test(source), 'alter Hinweis "Schreib uns kurz" muss ersetzt sein')
+
+  const helpSource = readFileSync(path.join(path.dirname(sourcePath), 'BandSearchHelp.tsx'), 'utf8')
+  assert.match(helpSource, /href="\/kontakt#formular-anker"/)
+  assert.match(helpSource, /Schreib mir/)
 })
 
 test('Filterleiste-Captions nutzen den kontraststaerkeren bestehenden Token (text-pl-text-muted statt text-pl-text-hint)', () => {
