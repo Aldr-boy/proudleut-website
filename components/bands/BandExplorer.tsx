@@ -21,6 +21,7 @@ import { useAnfrageStore } from '@/stores/anfrageStore';
 import { MerklisteFlow } from '@/components/band/MerklisteFlow';
 import BandCard from '@/components/BandCard';
 import BandCardSkeleton from '@/components/BandCardSkeleton';
+import BandSearchHelp from '@/components/bands/BandSearchHelp';
 
 type Props = {
   bands: Band[];
@@ -47,6 +48,9 @@ type Props = {
   // und URL-Verhalten aendert er nicht.
   bandartLinks?: BandartThemeLink[];
 };
+
+// Anzahl Bandkarten vor dem persoenlichen Hilfeblock (BandSearchHelp).
+const HELP_BLOCK_AFTER = 6;
 
 // Modul-Cache: einmal laden, nie erneut fetchen
 let plzCoordsCache: Record<string, [number, number]> | null = null;
@@ -228,7 +232,12 @@ export default function BandExplorer({ bands, regions, lockedOccasion, themeImag
   useEffect(() => {
     if (!scrollAfterLoad.current || !gridRef.current) return;
     scrollAfterLoad.current = false;
-    const firstNew = gridRef.current.children[prevVisibleRef.current] as HTMLElement | undefined;
+    // Der Hilfeblock steht nach der 6. Karte als zusaetzliches Rasterkind:
+    // ab dort verschiebt sich der Kind-Index um 1.
+    const prev = prevVisibleRef.current;
+    const firstNew = gridRef.current.children[prev >= HELP_BLOCK_AFTER ? prev + 1 : prev] as
+      | HTMLElement
+      | undefined;
     firstNew?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }, [visibleCount]);
 
@@ -1237,23 +1246,22 @@ export default function BandExplorer({ bands, regions, lockedOccasion, themeImag
           >
             Alle Bands anzeigen
           </button>
-          {/* Persoenliche Hilfe -- bestehender Kontaktweg (/kontakt), keine
-              neue Seite/kein neues Formular (Auftrag "Bandfinder-Redesign --
-              Nachgang", Abschnitt 5 "Null Treffer"). */}
-          <p className="text-sm text-pl-text-muted mt-6">
-            Nicht die richtige Band dabei?{' '}
-            <Link href="/kontakt" className="text-pl-accent hover:opacity-80 motion-safe:transition-opacity underline underline-offset-2">
-              Schreib uns kurz
-            </Link>
-            {' '}– wir helfen persönlich weiter.
-          </p>
+          {/* Persoenliche Hilfe -- fuehrt zum bestehenden Kontaktformular. */}
+          <div className="mt-8 text-left">
+            <BandSearchHelp />
+          </div>
         </div>
       ) : (
         <>
           <div ref={gridRef} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {displayed.slice(0, visibleCount).map((band, index) => (
-              <BandCard key={band.id} band={band} priority={index < 6} showMerkButton />
-            ))}
+            {displayed.slice(0, visibleCount).flatMap((band, index, shown) => {
+              const card = <BandCard key={band.id} band={band} priority={index < 6} showMerkButton />;
+              // Hilfeblock einmalig nach der 6. Karte bzw. (bei weniger
+              // Treffern) nach der letzten sichtbaren Karte.
+              return index === Math.min(HELP_BLOCK_AFTER, shown.length) - 1
+                ? [card, <BandSearchHelp key="bandsuche-hilfe" />]
+                : [card];
+            })}
           </div>
           {visibleCount < displayed.length && (
             <div className="mt-10 text-center">
